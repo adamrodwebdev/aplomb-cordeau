@@ -5,10 +5,10 @@
  * the rules do not say.
  */
 import * as THREE from 'three';
-import { ARRIVAL, CAR, JOURNEY, LANDING, LAYOUTS, PAINT_SWEEP, PORTRAIT_BELOW, ROAD_TITLE, SPRAY, SURGE, arcEnvironment, arcLight } from '../rules/choreography.js';
-import { DEG, clamp, curve, easeInCubic, keyframes, remap, smoothstep, wrapAngle } from '../rules/math.js';
+import { ARRIVAL, CAR, COMES_STRAIGHT, JOURNEY, LANDING, LAYOUTS, LOW_BAR, PAINT_SWEEP, PORTRAIT_BELOW, ROAD_TITLE, SPRAY, SURGE, WHOLE_CAR_TAB, arcEnvironment, arcLight } from '../rules/choreography.js';
+import { DEG, clamp, curve, easeInCubic, keyframes, remap, smoothstep } from '../rules/math.js';
 import { sheetArrivals, sprayParticles, surgeParticles, traceSamples } from '../rules/drift.js';
-import { ScrollChoreographer } from '../logic/ScrollChoreographer.js';
+import { Glide } from '../logic/Glide.js';
 import { ArrivalTrigger } from '../logic/ArrivalTrigger.js';
 import { CarChoreography } from '../logic/CarChoreography.js';
 import { ExitEngine } from '../logic/ExitEngine.js';
@@ -19,6 +19,8 @@ import { SprayField } from './SprayField.js';
 import { WaterScreen } from './WaterScreen.js';
 import { WetRoad } from './WetRoad.js';
 import { EngineNotes } from './EngineNotes.js';
+import { JourneyCamera } from './JourneyCamera.js';
+import { JourneyShots } from './JourneyShots.js';
 
 const SPRAY_SEED = 1710;
 /** The face the tyres write the headline in: Aplomb Estoc at full tension; cap height over the em */
@@ -66,19 +68,17 @@ export class SceneDirector {
   #notes;
   #notePoint = new THREE.Vector3();
   #reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  #lowBar = window.matchMedia(LOW_BAR);
   #chapter = '';
   #lamp = new THREE.PointLight(0xfff0dc, 0, 2.6, 2);
-  #shots = [{ position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 30, shift: [0, 0] },
-    { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 30, shift: [0, 0] }];
-  #toCar = new THREE.Matrix4();
-  #gazeA = new THREE.Vector3();
-  #gazeB = new THREE.Vector3();
-  #gazeTarget = new THREE.Vector3();
+  #shots = new JourneyShots();
+  #journeyCamera = new JourneyCamera(this.#shots);
   #screen;
   #shadow;
   #key = new THREE.DirectionalLight();
   #sky = new THREE.HemisphereLight();
-  #scroll = new ScrollChoreographer(LANDING.scrubSeconds);
+  #scroll = new Glide(LANDING.scrubSeconds); // the story's progress, in screens
+  #seen = new Glide(LANDING.scrubSeconds); // the share of the canvas's height in view
   #arrival;
   #choreography = null;
   #road;
@@ -108,7 +108,7 @@ export class SceneDirector {
     this.#caption = caption;
     this.#journey = journey;
     this.#look = look;
-    this.#notes = notes ? new EngineNotes(notes, journey?.querySelector('[data-panel="energy"]') ?? null) : null;
+    this.#notes = notes ? new EngineNotes(notes, { panel: journey?.querySelector('[data-panel="energy"]'), chapters: root.querySelector('[data-plumb]') }) : null;
     this.#settings = settings;
     this.#debug = debug;
     this.#screen = new WaterScreen(settings.screenScale);
@@ -159,9 +159,22 @@ export class SceneDirector {
     else this.#scroll.aim(progress);
   }
 
-  resize(width, height) {
+  /**
+   * `width`, `height`: the canvas on the page; `seen`: how much of its height the browser leaves in view (CSS pixels). When a
+   * phone's bars slide, only `seen` changes: the canvas keeps its size, and the picture glides to its new frame (#followBars)
+   */
+  resize({ width, height, seen }) {
+    const share = clamp(seen / height, 0.5, 1);
+    if (this.#stage.isSized(width, height)) {
+      this.#seen.aim(share);
+      this.#notes?.measure(); // the low bar went with the foot of the window
+      return;
+    }
+    this.#seen.jump(share);
+    this.#stage.see(share);
     this.#stage.resize(width, height);
     const name = this.#stage.aspect < PORTRAIT_BELOW ? 'portrait' : 'landscape';
+    this.#shots.use(LAYOUTS[name], this.#lowBar.matches, this.#stage.aspect);
     if (name !== this.#layoutName) this.#useLayout(name);
     this.#screen.resize(this.#stage.pixels);
     this.#road.resize(this.#stage.pixels);
@@ -169,13 +182,21 @@ export class SceneDirector {
     this.#notes?.measure();
   }
 
-  /** The visitor turns the parked car (drag or buttons) */
+  /** The visitor turns the parked car (drag or buttons): whole on screen, if the camera had come closer */
   turnBy(radians) {
-    if (this.#arrival.state === 'parked') this.#choreography.turnBy(radians);
+    if (!this.canTurnCar) return;
+    this.#shots.attend(WHOLE_CAR_TAB);
+    this.#choreography.turnBy(radians);
   }
 
-  get ready() {
-    return this.#arrival.state === 'parked' && (this.#chapter === '' || this.#chapter === 'exterior');
+  /** A menu's tab has opened: over the low bar, the camera comes to what it changes */
+  attend(tab) {
+    this.#shots.attend(tab);
+  }
+
+  /** The visitor can turn the car: it is parked, in the showroom or round its exterior */
+  get canTurnCar() {
+    return this.#arrival.state === 'parked' && this.#scroll.value <= COMES_STRAIGHT[0];
   }
 
   /** A new paint: a light sweeps the flank (none with reduced motion) */
@@ -189,11 +210,16 @@ export class SceneDirector {
     this.#exitEngine = new ExitEngine();
   }
 
-  /** One frame. Returns whether to keep animating, and whether only the water still breathes. */
-  frame(dt, time) {
+  /**
+   * One frame: the story follows the scroll, and its picture is drawn, unless `isDrawn` says no (the graphics chip has nothing to
+   * light it with yet). Returns whether to keep animating, and whether only the water still breathes
+   */
+  frame(dt, time, isDrawn = true) {
     const step = Math.min(dt, 1 / 20);
     this.#scroll.step(step);
-    const p = this.#scroll.progress;
+    this.#shots.step(step);
+    this.#followBars(step);
+    const p = this.#scroll.value;
     const before = this.#arrival.state;
     this.#arrival.update(p, step);
     const pose = this.#choreography.frame(p, this.#arrival, step);
@@ -215,7 +241,7 @@ export class SceneDirector {
     const scanning = this.#rig.scan(time, !this.#reduced.matches);
     const dressing = this.#look ? this.#look.update(step) : false;
     if (pose.place === 'showroom') {
-      this.#journeyCamera(p);
+      this.#followJourney(p);
       this.#light(p);
     }
     if (this.#notes) this.#notes.update(apart >= JOURNEY.notesFrom, this.#rig.powertrain, (name) => this.#onScreen(name));
@@ -241,7 +267,7 @@ export class SceneDirector {
     const offscreen = p > LANDING.screens + 0.02;
     this.#canvas.classList.toggle('is-off', offscreen);
     let screenShown = false;
-    if (!offscreen) {
+    if (!offscreen && isDrawn) {
       this.#stage.clear();
       this.#stage.render();
       screenShown = this.#screen.render(this.#stage.renderer, { hit, clear, time, warm: 1 - phase, phase, origin: this.#impact, horizon: this.#horizon });
@@ -255,9 +281,9 @@ export class SceneDirector {
     this.#plumb.show(p);
     this.#writeDebug(time, p, pose);
 
-    const busy = !this.#scroll.settled || this.#arrival.playing || this.#choreography.settling || this.#plumb.moving || dressing || sweeping;
+    const busy = !this.#scroll.settled || !this.#seen.settled || this.#shots.moving || this.#arrival.playing || this.#choreography.settling || this.#plumb.moving || dressing || sweeping;
     // the wind keeps the puddles moving while the road is in view, and the film breathes on the glass;
-    // a running engine is heard at half rate too, so it can stop once the car stands
+    // a running engine is heard at that rate too, so it can stop once the car stands
     const engine = this.#sound !== null && this.#exitEngine.state === 'running';
     const ambient = (!offscreen && (screenShown || pose.place === 'road' || scanning)) || engine;
     return { busy, ambient };
@@ -290,13 +316,16 @@ export class SceneDirector {
   #useLayout(name) {
     this.#layoutName = name;
     const layout = LAYOUTS[name];
+    const wasParked = this.#arrival.state === 'parked';
     this.#choreography = new CarChoreography(layout);
+    this.#journeyCamera = new JourneyCamera(this.#shots); // the side it had taken was chosen for the other layout's shots, round a car that stands straight now
     this.#arrival = new ArrivalTrigger({
       arriveAt: LANDING.arriveAt,
       leaveAt: LANDING.leaveAt,
       parkAt: this.#choreography.stopAt + ARRIVAL.parkAfter,
       leaveSeconds: ARRIVAL.leaveSeconds,
     });
+    if (wasParked) this.#arrival.park();
     if (this.#spray) {
       this.#stage.scene.remove(this.#spray.object);
       this.#spray.dispose();
@@ -321,55 +350,18 @@ export class SceneDirector {
   #enter(place) {
     this.#place = place;
     this.#road.object.visible = place === 'road';
-    if (place === 'road') this.#choreography.resetTurn();
     this.#page.dataset.phase = place;
     this.#frameCamera();
   }
 
-  /**
-   * The journey's camera: eases from shot to shot along the scroll (JOURNEY.camera). It moves on an
-   * arc round the car, in the car's own frame (radius, angle the short way, height), so it goes round
-   * the nose instead of through the bonnet. Narrow screens pull every shot back but the cabin's.
-   */
-  #journeyCamera(p) {
-    const keys = JOURNEY.camera;
-    let i = 0;
-    while (i < keys.length - 2 && p > keys[i + 1][0]) i += 1;
-    const [p0, a] = keys[i];
-    const [p1, b] = keys[i + 1];
-    const t = smoothstep(p0, p1, p);
+  /** The journey's camera at `p` screens, with the parked car; the page follows its horizon and the way it looks */
+  #followJourney(p) {
     const car = this.#rig.object;
     car.updateMatrixWorld();
-    this.#toCar.copy(car.matrixWorld).invert();
-    const from = this.#shot(a, this.#shots[0]);
-    const to = this.#shot(b, this.#shots[1]);
-    let position;
-    let target;
-    if (from.inside && to.inside) {
-      // a turn of the head inside the cabin (to the rear seats and back): the eye moves straight,
-      // the gaze swings round; a straight line between the targets dipped through the seats
-      const gaze = this.#gazeBetween(from, to, t);
-      position = from.position.lerp(to.position, t);
-      target = this.#gazeTarget.copy(position).add(gaze).applyMatrix4(car.matrixWorld);
-      position.applyMatrix4(car.matrixWorld);
-    } else {
-      const ra = Math.hypot(from.position.x, from.position.z);
-      const rb = Math.hypot(to.position.x, to.position.z);
-      const ta = Math.atan2(from.position.z, from.position.x);
-      let turn = Math.atan2(to.position.z, to.position.x) - ta;
-      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      const radius = ra + (rb - ra) * t;
-      const angle = ta + turn * t;
-      position = from.position.set(radius * Math.cos(angle), from.position.y + (to.position.y - from.position.y) * t, radius * Math.sin(angle))
-        .applyMatrix4(car.matrixWorld);
-      target = from.target.lerp(to.target, t).applyMatrix4(car.matrixWorld);
-    }
-    this.#stage.frame({
-      position: [position.x, position.y, position.z],
-      target: [target.x, target.y, target.z],
-      fov: from.fov + (to.fov - from.fov) * t,
-      shift: [from.shift[0] + (to.shift[0] - from.shift[0]) * t, from.shift[1] + (to.shift[1] - from.shift[1]) * t],
-    }, 1);
+    const { gaze, way, ...framing } = this.#journeyCamera.at(p, car.matrixWorld);
+    this.#choreography.comeStraight(way);
+    this.#stage.frame(framing, 1);
+    if (this.#journey && this.#journey.dataset.gaze !== gaze) this.#journey.dataset.gaze = gaze;
     const horizon = this.#stage.horizon();
     this.#horizon = horizon;
     this.#setStyle('--horizon', `${(horizon * 100).toFixed(2)}%`);
@@ -384,7 +376,8 @@ export class SceneDirector {
     camera.updateMatrixWorld();
     point.project(camera);
     if (point.z > 1 || Math.abs(point.x) > 0.98 || Math.abs(point.y) > 0.98) return null;
-    return { x: ((point.x + 1) / 2) * window.innerWidth, y: ((1 - point.y) / 2) * window.innerHeight };
+    const { width, height } = this.#stage.size;
+    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height };
   }
 
   /** The lamp: in the cabin while the camera sits there, over the bay in the engine's chapter */
@@ -397,45 +390,9 @@ export class SceneDirector {
     this.#lamp.intensity = engine > 0 ? JOURNEY.engineLux * engine : JOURNEY.cabinLux * pulse(JOURNEY.cabinLight, p);
   }
 
-  /**
-   * The gaze between two shots inside the cabin, in the car's frame: its heading turns the short way
-   * (forward to the rear seats goes over the right shoulder), its pitch and its reach ease across
-   */
-  #gazeBetween(from, to, t) {
-    const a = this.#gazeA.subVectors(from.target, from.position);
-    const b = this.#gazeB.subVectors(to.target, to.position);
-    const [lengthA, lengthB] = [a.length(), b.length()];
-    const yawA = Math.atan2(a.x, a.z);
-    const yaw = yawA + wrapAngle(Math.atan2(b.x, b.z) - yawA) * t;
-    const pitchA = Math.atan2(a.y, Math.hypot(a.x, a.z));
-    const pitch = pitchA + (Math.atan2(b.y, Math.hypot(b.x, b.z)) - pitchA) * t;
-    return a.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(lengthA + (lengthB - lengthA) * t);
-  }
-
-  /** A shot of the layout in the car's own frame, written into `out` */
-  #shot(name, out) {
-    const layout = LAYOUTS[this.#layoutName];
-    const shot = name === 'showroom' ? layout.showroom : layout.journey[name];
-    out.position.fromArray(shot.position);
-    out.target.fromArray(shot.target);
-    if (shot.space !== 'car') {
-      out.position.applyMatrix4(this.#toCar);
-      out.target.applyMatrix4(this.#toCar);
-    }
-    if (!shot.inside) {
-      const pull = Math.max(1, layout.refAspect / this.#stage.aspect);
-      out.position.sub(out.target).multiplyScalar(pull).add(out.target);
-    }
-    out.fov = shot.fov;
-    out.shift = shot.shift;
-    out.inside = Boolean(shot.inside);
-    return out;
-  }
-
   /** The chapter on screen: its panel shows, the turntable rests outside the showroom's own */
   #setChapter(chapter) {
     if (chapter === this.#chapter) return;
-    if (this.#chapter === 'exterior' && chapter !== '') this.#choreography.resetTurn();
     this.#chapter = chapter;
     this.#page.dataset.chapter = chapter;
     if (this.#journey) this.#journey.dataset.chapter = chapter;
@@ -443,7 +400,8 @@ export class SceneDirector {
 
   /** The light the scene is lit by, and the environment its paint reflects (one of LIGHTS) */
   #lightUp(name) {
-    if (name === this.#lit) return;
+    const map = this.#environments.for(name);
+    if (name === this.#lit && map === this.#stage.scene.environment) return; // the same light may have a new map: the chip came back
     this.#lit = name;
     const light = LIGHTS.get(name);
     const [keyColour, keyPower, [x, y, z]] = light.key;
@@ -454,7 +412,7 @@ export class SceneDirector {
     this.#sky.color.set(skyColour);
     this.#sky.groundColor.set(groundColour);
     this.#sky.intensity = skyPower;
-    this.#stage.scene.environment = this.#environments.for(name);
+    this.#stage.scene.environment = map;
     this.#stage.scene.environmentIntensity = light.environment;
   }
 
@@ -478,6 +436,15 @@ export class SceneDirector {
     if (light === this.#arc) return;
     this.#arc = light;
     this.#root.dataset.light = light;
+  }
+
+  /** A phone's bars slid: the picture glides to the part of the canvas now in view, and the page's horizon with it */
+  #followBars(step) {
+    if (this.#seen.settled) return;
+    this.#seen.step(step);
+    this.#stage.see(this.#seen.value);
+    this.#shots.use(LAYOUTS[this.#layoutName], this.#lowBar.matches, this.#stage.aspect); // the chapters' shots stand as far as the picture's shape asks
+    this.#frameCamera();
   }
 
   #frameCamera() {
@@ -519,8 +486,10 @@ export class SceneDirector {
     this.#setStyle('--phase', smoothstep(LANDING.swap[0], LANDING.swap[1], p).toFixed(3));
     const [out, gone] = LANDING.roadCopyOut.map((d) => this.#hit[0] + d);
     this.#setStyle('--road-copy', (1 - smoothstep(out, gone, p)).toFixed(3));
-    const showCopy = smoothstep(LANDING.showCopyIn[0], LANDING.showCopyIn[1], p) * (1 - smoothstep(LANDING.showCopyOut[0], LANDING.showCopyOut[1], p));
+    const showCopy = smoothstep(LANDING.showCopyIn[0], LANDING.showCopyIn[1], p);
     this.#setStyle('--show-copy', showCopy.toFixed(3));
+    const words = showCopy > 0 && p < LANDING.showCopyAway ? 'there' : 'gone'; // drift.css fades them, then takes them from the finger and the keyboard
+    if (this.#page.dataset.showroomWords !== words) this.#page.dataset.showroomWords = words;
     const caption = (smoothstep(LANDING.captionIn[0], LANDING.captionIn[1], p) * (1 - smoothstep(LANDING.captionOut[0], LANDING.captionOut[1], p))).toFixed(3);
     if (this.#caption && this.#style.get('--caption') !== caption) {
       this.#style.set('--caption', caption);
@@ -528,8 +497,9 @@ export class SceneDirector {
     }
     this.#setStyle('--t', curve(LANDING.tension, remap(p, 0, 1)).toFixed(3));
     this.#setStyle('--show-t', showTension.toFixed(3));
-    const ready = String(arrival.state === 'parked' && pose.place === 'showroom');
-    if (this.#page.dataset.ready !== ready) this.#page.dataset.ready = ready;
+    if (this.#page.dataset.arrival !== arrival.state) this.#page.dataset.arrival = arrival.state;
+    const canTurn = String(this.canTurnCar); // the open hand over the car (drift.css)
+    if (this.#page.dataset.canTurnCar !== canTurn) this.#page.dataset.canTurnCar = canTurn;
   }
 
   #setStyle(name, value) {

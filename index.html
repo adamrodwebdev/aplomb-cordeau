@@ -2,7 +2,7 @@
 <html lang="en" class="no-js" data-light="dawn">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-I3IEzG5/6BN/F+O0uIUu7vI5aVVixVx7qmOVgwRPV9s=' 'sha256-cX/veEmuH2uWSP7Va1pvyTSqvUwcPnz4JYB5wM2YAW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-giGlEckF6BMtB8i22novhxNd0Lz/1Baq6CAfLKpf6JM=' 'sha256-cX/veEmuH2uWSP7Va1pvyTSqvUwcPnz4JYB5wM2YAW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aplomb Cordeau · One line. Two energies.</title>
 <meta name="description" content="A fictional GT in real-time 3D, electric or straight-six: watch it drift out of the page, then configure its paint, wheels, cabin and energy.">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="The Aplomb Cordeau in Céladon in a dark studio, the words Balance, by design behind it.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%0A%20%20%3Cstyle%3E.line%20%7B%20stroke%3A%20%2316191c%3B%20%7D%20%40media%20(prefers-color-scheme%3A%20dark)%20%7B%20.line%20%7B%20stroke%3A%20%23eceef0%3B%20%7D%20%7D%3C%2Fstyle%3E%0A%20%20%3Cpath%20class%3D%22line%22%20d%3D%22M20%204%206%2036M20%204l14%2032M20%204v21%22%20fill%3D%22none%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22m20%2025%203.2%204.6L20%2034l-3.2-4.4Z%22%20fill%3D%22%23c79a4e%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <script>
   // the layout, chosen before the first paint; the page's code, asked for once that paint is reported
   // (main.js says why). --pull: the camera's pull back on narrow screens, which the poster follows
@@ -38,11 +38,18 @@
       if (saved === 'light' || saved === 'dark') theme = saved;
     } catch {}
     html.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-    html.classList.add(reduced || saveData || !webgl2 ? 'no-scene' : 'has-scene');
+    const stacked = reduced || saveData || !webgl2;
+    html.classList.add(stacked ? 'no-scene' : 'has-scene');
+    if (stacked) html.dataset.light = 'page'; // no scene names the light: the header lies over plain sections, in the theme's own colours
+    // --seen: how much of the car's canvas is in view: it is as high as the screen can be, a phone's bars away (100lvh, read here
+    // in pixels without a layout)
+    html.style.scrollMarginTop = '100lvh';
+    html.style.setProperty('--seen', (Math.min(1, innerHeight / parseFloat(getComputedStyle(html).scrollMarginTop)) || 1).toFixed(4));
+    html.style.scrollMarginTop = '';
     const aspect = innerWidth / innerHeight;
     html.style.setProperty('--pull', Math.max(1, (aspect < 0.85 ? 0.5 : 1.55) / aspect).toFixed(4));
     // a move before the page's code has come is kept: the scene wakes on it (SceneWake)
-    const signs = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'];
+    const signs = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll', 'click'];
     const moved = () => {
       html.dataset.moved = '';
       for (const type of signs) removeEventListener(type, moved, true);
@@ -53,10 +60,40 @@
     // late on a real network); the two small ones are preloaded, Archivo (88 KB) is not: it would race
     // the poster, the first screen's largest paint
     let started = false;
+    let waiting = 0;
     const start = () => {
       if (started) return;
       started = true;
-      import('./js/main.js');
+      // a file can also stay without an answer, and never fail: the page waits for its code 30 s before the visitor's eyes, as main.js
+      // waits for the scene's
+      let seconds = 30;
+      waiting = setInterval(() => {
+        if (document.visibilityState === 'visible') seconds -= 1;
+        if (seconds === 0) standStill('no answer');
+      }, 1000);
+      import('./js/main.js').catch(standStill).finally(() => clearInterval(waiting));
+    };
+    // the code never came (a connection lost, a browser that cannot read it): the page stacks as main.js would stack it, faded out
+    // then in, and leaves out what the code alone moves (.no-js, as with the scripts turned off). Code that lands later finds
+    // data-still, and leaves the page to its reader
+    const standStill = async (error) => {
+      if (html.dataset.still !== undefined) return;
+      html.dataset.still = '';
+      clearInterval(waiting);
+      console.warn('[drift] the page stands still, its code never came:', error);
+      const { body } = document;
+      const landing = document.querySelector('[data-landing]');
+      const leaving = body.animate?.({ opacity: [1, 0] }, { duration: 90, fill: 'forwards' });
+      await leaving?.finished.catch(() => null);
+      const { bottom } = landing.getBoundingClientRect();
+      const wasStory = html.classList.replace('has-scene', 'no-scene');
+      html.classList.replace('js', 'no-js');
+      html.dataset.light = 'page';
+      // whoever reads past the story keeps the line; in the story, seven screens of one picture without the code, back to its first words
+      if (bottom < html.clientHeight / 2) scrollBy({ top: landing.getBoundingClientRect().bottom - bottom, behavior: 'instant' });
+      else if (wasStory) scrollTo({ top: 0, behavior: 'instant' });
+      body.animate?.({ opacity: [0, 1] }, 140);
+      leaving?.cancel();
     };
     if (document.visibilityState === 'hidden' || typeof PerformanceObserver !== 'function') {
       document.addEventListener('DOMContentLoaded', start);
@@ -80,7 +117,7 @@
 </script>
 </head>
 <body>
-<a class="skip" href="#showroom-mark">Skip to the showroom</a>
+<a class="skip" href="#show-title" data-jump="showroom">Skip to the showroom</a>
 
 <header class="masthead">
   <a class="brand" href="#top" aria-label="Aplomb, home">
@@ -88,14 +125,15 @@
     <span class="brand-word">Aplomb</span>
   </a>
   <span class="badge mono">Prototype · fictional brand</span>
-  <!-- the studio's light: white or night (the road, the workshop, the night and dusk keep theirs) -->
-  <button class="btn btn-ghost btn-sm theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme">
-    <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
-  </button>
-  <!-- off by default (the browsers start no sound before a click): the engine as the car leaves -->
+  <!-- off by default (the browsers start no sound before a click): the engine as the car leaves. Its room is kept from
+       the first paint, before the light's switch: when the scene runs it fades in and nothing moves -->
   <button class="btn btn-ghost btn-sm sound-toggle" type="button" data-sound aria-pressed="false" hidden>
     <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.2h3.7L12 5.4v13.2l-4.8-3.8H3.5Z" fill="currentColor"/><path class="sound-waves" d="M15.5 9.2a3.9 3.9 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sound-mute" d="m15.6 9.6 4.8 4.8m0-4.8-4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     <span class="sound-label">Sound</span>
+  </button>
+  <!-- the studio's light: white or night (the road, the workshop, the night and dusk keep theirs) -->
+  <button class="btn btn-ghost btn-sm theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme">
+    <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
   </button>
   <a class="btn btn-accent btn-sm" href="#demo-notice" data-demo>Test drive</a>
 </header>
@@ -118,19 +156,19 @@
 
 <main id="top">
   <section class="landing" data-landing aria-label="The Cordeau">
-    <div class="stage" data-stage data-phase="road">
+    <div class="stage" data-stage data-phase="road" data-showroom-words="gone">
       <div class="panel panel--road">
         <div class="plate plate--road" aria-hidden="true"></div>
         <div class="copy copy--road">
           <div class="road-head">
             <p class="kicker mono">Aplomb Cordeau · 2026</p>
             <div class="waterline">
-              <h1 class="headline" id="road-title" tabindex="-1" data-headline>One line.<br>Two energies.</h1>
-              <p class="headline headline--mirror" aria-hidden="true">One line.<br>Two energies.</p>
+              <h1 class="headline" id="road-title" tabindex="-1" data-headline>One line. <br>Two energies.</h1>
+              <p class="headline headline--mirror" aria-hidden="true">One line. <br>Two energies.</p>
             </div>
           </div>
           <div class="road-foot">
-            <p class="lede">A four-door GT, electric or straight-six. Scroll, and let it go.</p>
+            <p class="lede">A four-door GT, electric or <span class="unbroken">straight-six.</span> Scroll, and let it go.</p>
             <p class="cue mono" aria-hidden="true">Scroll</p>
           </div>
         </div>
@@ -160,7 +198,6 @@
       </div>
       <div class="turntable" data-turntable aria-hidden="true"></div>
     </div>
-    <span class="showroom-mark" id="showroom-mark" tabindex="-1"></span>
   </section>
 
   <section class="after" aria-labelledby="after-title">
@@ -198,10 +235,11 @@
 <p class="water-caption mono" data-water-caption aria-hidden="true">01 → 02 · Showroom</p>
 <!-- the configurators journey (the user, 2026-11-10): one panel per chapter, over the canvas; the
      scene shows the chapter's own (data-chapter). Without the scene they stack after the landing. -->
-<div class="journey" data-journey role="region" aria-label="Configure your Cordeau">
-  <!-- the exterior and the cabin dock under the car (the tonal arc, 2026-11-16): on a wide screen
-       their title stands large over the scene and their choices lie in a compact glass dock at the
-       bottom left, in tabs; on a phone both stay in the sheet (the wrappers then lay out as nothing) -->
+<div class="journey" data-journey data-energy="Six" role="region" aria-label="Configure your Cordeau">
+  <!-- each chapter has its title (journey-head) and its choices (journey-dock). On phones and tablets every
+       chapter's choices lie in a low bar along the bottom edge, its title on the picture (the user's "Low bar",
+       2026-12-27). On a wide screen the exterior and the cabin dock under the car, in tabs (the tonal arc,
+       2026-11-16), and the energy and the finale stand at the side: their wrappers then lay out as nothing -->
   <section class="journey-panel journey-panel--dock" data-panel="exterior" aria-labelledby="cfg-exterior">
     <div class="journey-head">
       <p class="kicker mono">03 · Exterior</p>
@@ -211,7 +249,7 @@
          hid the render): the paint, the wheels and their finish, the accents (calipers, brightwork) -->
     <div class="journey-dock" id="dock-exterior">
       <div class="cfg-tabs" role="tablist" aria-label="Exterior options">
-        <button class="cfg-tab" type="button" role="tab" id="tab-paint" aria-controls="tabpanel-paint" aria-selected="true"><span class="cfg-tab-name mono">Paint</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="paint"><span class="cfg-dot" aria-hidden="true"></span><span class="cfg-tab-value"><span data-paint-name></span><span class="cfg-tab-more" data-paint-finish></span></span></span></button>
+        <button class="cfg-tab" type="button" role="tab" id="tab-paint" aria-controls="tabpanel-paint" aria-selected="true"><span class="cfg-tab-name mono">Paint</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="paint"><span class="cfg-dot" aria-hidden="true"></span><span class="cfg-tab-value" data-choice-label></span></span></button>
         <button class="cfg-tab" type="button" role="tab" id="tab-wheels" aria-controls="tabpanel-wheels" aria-selected="false" tabindex="-1"><span class="cfg-tab-name mono">Wheels</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="wheel rims"><span class="cfg-dot" aria-hidden="true"></span><span class="cfg-tab-value" data-choice-label></span></span></button>
         <button class="cfg-tab" type="button" role="tab" id="tab-accents" aria-controls="tabpanel-accents" aria-selected="false" tabindex="-1"><span class="cfg-tab-name mono">Accents</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="calipers brightwork"><span class="cfg-dot" aria-hidden="true"></span><span class="cfg-tab-value" data-choice-label></span></span></button>
       </div>
@@ -221,11 +259,11 @@
         </div>
         <div class="cfg-tabpanel cfg-tabpanel--pair" role="tabpanel" id="tabpanel-wheels" aria-labelledby="tab-wheels" hidden>
           <fieldset class="cfg"><legend class="visually-hidden">Wheels</legend><div class="cfg-chips" data-options="wheel"></div></fieldset>
-          <fieldset class="cfg cfg--inline"><legend class="mono">Finish</legend><div class="cfg-chips" data-options="rims"></div></fieldset>
+          <div class="cfg cfg--inline" role="radiogroup" aria-labelledby="group-rims"><span class="cfg-name mono" id="group-rims">Finish</span><div class="cfg-chips" data-options="rims"></div></div>
         </div>
         <div class="cfg-tabpanel cfg-tabpanel--pair" role="tabpanel" id="tabpanel-accents" aria-labelledby="tab-accents" hidden>
-          <fieldset class="cfg cfg--inline"><legend class="mono">Calipers</legend><div class="cfg-chips" data-options="calipers"></div></fieldset>
-          <fieldset class="cfg cfg--inline"><legend class="mono">Brightwork</legend><div class="cfg-chips" data-options="brightwork"></div></fieldset>
+          <div class="cfg cfg--inline" role="radiogroup" aria-labelledby="group-calipers"><span class="cfg-name mono" id="group-calipers">Calipers</span><div class="cfg-chips" data-options="calipers"></div></div>
+          <div class="cfg cfg--inline" role="radiogroup" aria-labelledby="group-brightwork"><span class="cfg-name mono" id="group-brightwork">Brightwork</span><div class="cfg-chips" data-options="brightwork"></div></div>
         </div>
       </div>
       <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
@@ -266,22 +304,57 @@
     <button class="dock-pill" type="button" aria-expanded="true" aria-controls="dock-cabin" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono">Options</span> <b data-total></b></button>
   </section>
   <section class="journey-panel" data-panel="energy" aria-labelledby="cfg-energy">
-    <p class="kicker mono">05 · Energy</p>
-    <h2 class="h2" id="cfg-energy" tabindex="-1">Choose what moves you.</h2>
-    <fieldset class="cfg"><legend class="mono">Energy</legend><div class="cfg-cards cfg-cards--two" data-options="energy"></div></fieldset>
-    <fieldset class="cfg"><legend class="mono">Version</legend><div class="cfg-cards cfg-cards--two" data-options="version"></div></fieldset>
-    <fieldset class="cfg cfg--inline" data-six-only><legend class="mono">Exhaust</legend><div class="cfg-chips" data-options="exhaust"></div></fieldset>
-    <fieldset class="cfg cfg--inline" data-six-only><legend class="mono">Engine cover</legend><div class="cfg-chips" data-options="cover"></div></fieldset>
-    <dl class="cfg-figures" data-figures></dl>
-    <p class="cfg-legal" data-legal></p>
-    <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
+    <div class="journey-head">
+      <p class="kicker mono">05 · Energy</p>
+      <h2 class="h2" id="cfg-energy" tabindex="-1">Choose what moves you.</h2>
+    </div>
+    <div class="journey-dock" id="dock-energy">
+      <!-- tabs for the low bar alone, one group open at a time as in the other chapters; elsewhere the groups
+           lie one under the other, all in sight (OptionTabs.js makes them panels of a tab, or not) -->
+      <div class="cfg-tabs cfg-tabs--bar" role="tablist" aria-label="Energy options">
+        <button class="cfg-tab" type="button" role="tab" id="tab-energy" aria-controls="tabpanel-energy" aria-selected="true"><span class="cfg-tab-name mono">Energy</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="energy"><span class="cfg-tab-value" data-choice-label></span></span></button>
+        <button class="cfg-tab" type="button" role="tab" id="tab-version" aria-controls="tabpanel-version" aria-selected="false" tabindex="-1"><span class="cfg-tab-name mono">Version</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="version"><span class="cfg-tab-value" data-choice-label></span></span></button>
+        <button class="cfg-tab" type="button" role="tab" id="tab-extras" aria-controls="tabpanel-extras" aria-selected="false" tabindex="-1"><span class="cfg-tab-name mono">Options</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="exhaust cover"><span class="cfg-tab-value" data-choice-label></span></span></button>
+      </div>
+      <div class="cfg-tabpanels cfg-tabpanels--bar">
+        <div class="cfg-tabpanel cfg-tabpanel--bar" id="tabpanel-energy">
+          <fieldset class="cfg"><legend class="mono">Energy</legend><div class="cfg-cards cfg-cards--two" data-options="energy"></div></fieldset>
+        </div>
+        <div class="cfg-tabpanel cfg-tabpanel--bar" id="tabpanel-version">
+          <fieldset class="cfg"><legend class="mono">Version</legend><div class="cfg-cards cfg-cards--two" data-options="version"></div></fieldset>
+        </div>
+        <!-- the Six's two options, or what an E has in their place: both lie in the same two lines, the panel
+             keeps its size from one energy to the other -->
+        <div class="cfg-tabpanel cfg-tabpanel--bar cfg-tabpanel--extras" id="tabpanel-extras">
+          <div class="cfg-either">
+            <div class="cfg cfg--inline" role="radiogroup" aria-labelledby="group-exhaust" data-six-only><span class="cfg-name mono" id="group-exhaust">Exhaust</span><div class="cfg-chips" data-options="exhaust"></div></div>
+            <p class="cfg cfg--inline" data-electric-only><span class="cfg-name mono">Front boot</span> <span class="cfg-fact" data-fact="boot"></span></p>
+          </div>
+          <div class="cfg-either">
+            <div class="cfg cfg--inline" role="radiogroup" aria-labelledby="group-cover" data-six-only><span class="cfg-name mono" id="group-cover">Engine cover</span><div class="cfg-chips" data-options="cover"></div></div>
+            <p class="cfg cfg--inline" data-electric-only><span class="cfg-name mono">Drive</span> <span class="cfg-fact" data-fact="drive"></span></p>
+          </div>
+        </div>
+      </div>
+      <dl class="cfg-figures" data-figures></dl>
+      <p class="cfg-legal" data-legal></p>
+      <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
+      <button class="dock-fold" type="button" aria-expanded="true" aria-controls="dock-energy" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden">Hide the options</span></button>
+    </div>
+    <button class="dock-pill" type="button" aria-expanded="true" aria-controls="dock-energy" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono">Options</span> <b data-total></b></button>
   </section>
   <section class="journey-panel" data-panel="finale" aria-labelledby="cfg-finale">
-    <p class="kicker mono">06 · Yours</p>
-    <h2 class="h2" id="cfg-finale" tabindex="-1">Exactly as you made it.</h2>
-    <dl class="cfg-summary" data-summary></dl>
-    <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
-    <div class="ctas"><a class="btn btn-accent" href="#demo-notice" data-demo>Book a test drive</a><a class="btn btn-ghost" href="#demo-notice" data-demo>Find it in stock</a></div>
+    <div class="journey-head">
+      <p class="kicker mono">06 · Yours</p>
+      <h2 class="h2" id="cfg-finale" tabindex="-1">Exactly as you made it.</h2>
+    </div>
+    <div class="journey-dock" id="dock-finale">
+      <div class="cfg-summary-strip" data-strip="Your choices"><dl class="cfg-summary" data-summary></dl></div>
+      <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
+      <div class="ctas"><a class="btn btn-accent" href="#demo-notice" data-demo>Book a test drive</a><a class="btn btn-ghost" href="#demo-notice" data-demo>Find it in stock</a></div>
+      <button class="dock-fold" type="button" aria-expanded="true" aria-controls="dock-finale" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden">Hide the summary</span></button>
+    </div>
+    <button class="dock-pill" type="button" aria-expanded="true" aria-controls="dock-finale" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono">Summary</span> <b data-total></b></button>
   </section>
 </div>
 <footer class="site-footer">

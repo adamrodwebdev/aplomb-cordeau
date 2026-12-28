@@ -23,6 +23,11 @@ export class SoundToggle {
     document.addEventListener('visibilitychange', () => this.#visibility());
   }
 
+  /** The scene is gone: nothing drives any more, and nothing sounds */
+  stop() {
+    if (this.#on) this.#toggle();
+  }
+
   #toggle() {
     this.#on = !this.#on;
     this.#button.setAttribute('aria-pressed', String(this.#on));

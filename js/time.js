@@ -32,7 +32,10 @@ export class SeededRandom {
 export function nextTask() {
   return new Promise((resolve) => {
     const channel = new MessageChannel();
-    channel.port1.onmessage = () => resolve();
+    channel.port1.onmessage = () => {
+      channel.port1.close(); // open, it would wait for a second message until the browser's next clean-up
+      resolve();
+    };
     channel.port2.postMessage(0);
   });
 }

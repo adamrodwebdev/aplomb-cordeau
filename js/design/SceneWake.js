@@ -1,15 +1,16 @@
 /**
  * When the scene boots. The poster is the scene's first frame, painted from the HTML, so the scene
  * waits for the visitor's first sign of intent: a pointer moving or pressing, a key, the wheel, a
- * touch, a scroll. Booted at the first paint, it held the main thread while the page was still
- * loading (TBT 120 to 630 ms on Lighthouse's phone, 2026-11-16). Now a visitor who only looks pays
- * nothing (the poster is the scene at rest, the drift waits for a scroll anyway), and one who moves
- * gets it at once, its first screen's files fetched ahead into the cache while the poster shows.
+ * touch, a scroll, or a click that comes without a pointer (sent by a tool). Booted at the first paint,
+ * it held the main thread while the page was still loading (TBT 120 to 630 ms on Lighthouse's phone,
+ * 2026-11-16). Now a visitor who only looks pays nothing (the poster is the scene at rest, the drift
+ * waits for a scroll anyway), and one who moves gets it at once, its first screen's files fetched
+ * ahead into the cache while the poster shows.
  * No timer: any delay would race the length of a measurement (one Lighthouse trace ran 7.4 s).
  */
 const FETCH_AFTER_MS = 1000; // after the first paint is reported: the poster's own paint has come too
 const PAINT_WAIT_MS = 4000; // a report that never comes
-const INTENT = Object.freeze(['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']);
+const INTENT = Object.freeze(['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll', 'click']); // index.html has the same
 const LISTEN = Object.freeze({ passive: true, capture: true });
 
 function whenIdle(work) {

@@ -39,3 +39,6 @@ export function codeShare(files) {
 export function bootPhase(value) {
   return value >= BOOT_STEPS.live ? 'ready' : value >= BOOT_STEPS.files ? 'engine' : 'files';
 }
+
+/** How long the page waits for a graphics chip that has left it: five seconds before the visitor's eyes, and no fourth loss in a minute */
+export const CHIP_PATIENCE = Object.freeze({ limitMs: 5000, mostLosses: 3, withinMs: 60_000 });

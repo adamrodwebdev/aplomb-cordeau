@@ -18,8 +18,9 @@ nothing is for sale, no form sends anything, and the prices and figures are illu
   blue night for the E, then dusk. The paint reflects each one.
 - **A configurator inside the scene:** eight paints, three wheel designs and their finishes, calipers
   and brightwork, five interior trims and six inlays (Nappa, microfibre and carbon twill by default),
-  the light blade's colour, two energies and their versions. The price rolls like a counter. On a wide screen the choices sit in a compact dock in tabs,
-  which folds away to leave the render whole.
+  the light blade's colour, two energies and their versions. The price rolls like a counter. On a wide
+  screen the choices sit in a compact dock in tabs; on a phone, in one low bar along the bottom, so the
+  car keeps most of the screen. Both fold away to leave the render whole.
 - **The straight-six opens** into an exploded view as you scroll, with notes on its parts.
 - **For every visitor:** a keyboard table of contents (the plumb line at the edge), light and dark
   themes, reduced motion respected (the page then stacks as bands), no horizontal scroll from 320 to

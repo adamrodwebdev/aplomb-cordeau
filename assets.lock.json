@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "adamrodwebdev/private-assets",
-  "commit": "c03eb1f47e138983ea101b3d62f2cc27d188a6e0",
+  "commit": "6f56f5bcafb548850410503341b4a1cce1b24962",
   "folder": "aplomb-cordeau",
   "files": [
     {
@@ -19,14 +19,14 @@
     {
       "path": "cordeau7-exterior.glb",
       "source": "models/cordeau7-exterior.glb",
-      "size": 3727256,
-      "sha256": "b2cfe19dac79f86b5d515d53ae8ecff04156e2570167639eff04afd6c0bb9005"
+      "size": 3727072,
+      "sha256": "af4ca57a5c8916d5ade271084ccf6befd46328d48460a5d3d15f4069e13e5872"
     },
     {
       "path": "cordeau7-exterior-phone.glb",
       "source": "models/cordeau7-exterior-phone.glb",
-      "size": 1963716,
-      "sha256": "944cb46f040c796aafb12f858595a1528af224ff084e774eb090f8c05ca827e5"
+      "size": 1963120,
+      "sha256": "966e29dfa23dc8e95ecdf3b9377e4d5df8a22a459d48548e43c5d22e30315977"
     },
     {
       "path": "cordeau7-cabin.glb",

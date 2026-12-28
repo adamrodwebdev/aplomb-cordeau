@@ -19,8 +19,8 @@ export const LANDING = Object.freeze({
   screenClear: [1.12, 1.5], // the water runs off the glass, top first, onto the showroom
   arriveAt: 1.56, // the arrival plays on its own clock from here…
   leaveAt: 1.42, // …and the car backs out above this
-  showCopyIn: [1.66, 1.92],
-  showCopyOut: [2.85, 3.0], // the showroom's words give way as the camera goes to the cabin
+  showCopyIn: [1.66, 1.92], // the scroll brings the showroom's words; the exterior's panel, as it comes, fades them out
+  showCopyAway: 2.4, // under that panel: from here on nothing brings them back between two chapters
   exit: [5.85, 6.3], // the car rolls out as configured, once the journey is over
   driftSeconds: 2.6, // the drift's length in seconds, so the spray ages with the scroll (and rewinds)
   // the road headline sharpens as the rear steps out
@@ -213,7 +213,42 @@ export const JOURNEY = Object.freeze({
   cabinFrom: 1.0,
 });
 
-/** One framing per screen shape. `shift` moves the subject on screen (fraction of the frame). */
+const FIRST_AT_THE_DOOR = JOURNEY.camera.findIndex(([, shot]) => shot === 'door');
+/**
+ * The stretch where the camera leaves the exterior for the driver's door: a car that the visitor turned stands straight again at its end
+ * (the later chapters' shots and the way out are laid for the car as it parked), and as they left it on the way back
+ */
+export const COMES_STRAIGHT = Object.freeze([JOURNEY.camera[FIRST_AT_THE_DOOR - 1][0], JOURNEY.camera[FIRST_AT_THE_DOOR][0]]);
+
+/**
+ * Where the menus lie in a low bar along the bottom edge instead of docks and side panels (the user's choice of 2026-12-27,
+ * "Low bar"): the same width as the styles', whose block "the low bar" starts at it (low-bar.test.mjs reads both)
+ */
+export const LOW_BAR = '(width < 64rem)';
+
+/** The seconds the camera takes to come to what a tab of the low bar changes, and to go back */
+export const ATTENTION_SECONDS = 0.8;
+
+/**
+ * Over the low bar the camera comes to what is being chosen: by tab, the chapter's shots that give way, and the shot that takes
+ * their place (`null`: they come back). A tab that is not listed changes nothing.
+ */
+export const ATTENTION = Object.freeze({
+  'tab-paint': Object.freeze({ of: Object.freeze(['exterior']), shot: null }),
+  'tab-wheels': Object.freeze({ of: Object.freeze(['exterior']), shot: 'wheel' }),
+  'tab-accents': Object.freeze({ of: Object.freeze(['exterior']), shot: 'accents' }),
+  'tab-trim': Object.freeze({ of: Object.freeze(['cabin', 'rear']), shot: null }),
+  'tab-inlay': Object.freeze({ of: Object.freeze(['cabin', 'rear']), shot: 'inlay' }),
+  'tab-blade': Object.freeze({ of: Object.freeze(['cabin', 'rear']), shot: 'cabin' }),
+});
+/** The tab that shows the whole car: the camera goes back to it when the visitor turns the car */
+export const WHOLE_CAR_TAB = 'tab-paint';
+
+/**
+ * One framing per screen shape. `shift` moves the subject on screen (fraction of the frame). `journey`: the shots beside the wide
+ * screen's docks and side panels; `overBar`: those that differ over the low bar, and the ones its tabs ask for (ATTENTION).
+ * `fill` gives the car the same share of the width on every upright phone.
+ */
 export const LAYOUTS = Object.freeze({
   landscape: {
     refAspect: 1.55, // narrower screens pull the camera back
@@ -245,6 +280,15 @@ export const LAYOUTS = Object.freeze({
       engine: { space: 'car', position: [1.5, 2.55, -3.35], target: [0.0, 0.64, -1.25], fov: 34, shift: [-0.17, 0.03] },
       finale: { space: 'world', position: [0.8, 1.32, 9.6], target: [0, 0.6, 0], fov: 30, shift: [-0.16, 0.1] },
     },
+    // phones lying down and small windows: the car stands beside the title, over the bar
+    overBar: {
+      exterior: { space: 'world', position: [-0.28, 1.2, 7.7], target: [0, 0.6, 0], fov: 28, shift: [0.18, 0.02] },
+      engine: { space: 'car', position: [1.5, 2.55, -3.35], target: [0.0, 0.64, -1.25], fov: 34, shift: [0.05, -0.04] },
+      finale: { space: 'world', position: [0.6, 1.1, 7.2], target: [0, 0.6, 0], fov: 30, shift: [0.18, 0.02] },
+      wheel: { space: 'car', position: [-4.883, 1.573, -4.366], target: [-0.8, 0.5, -1.4], fov: 26, shift: [0.06, 0] },
+      accents: { space: 'car', position: [-5.618, 1.853, -4.073], target: [-0.7, 0.62, -1.0], fov: 28, shift: [0.06, 0] },
+      inlay: { space: 'car', inside: true, position: [-0.02, 1.18, 0.42], target: [-0.02, 0.82, -1.5], fov: 50, shift: [0, -0.06] },
+    },
   },
   portrait: {
     refAspect: 0.5,
@@ -258,7 +302,7 @@ export const LAYOUTS = Object.freeze({
     surge: [0.5, 0.72], // the car comes at the camera and leaves the frame sooner
     arrival: { points: [[6.2, -1.6], [3.4, -2.6], [0.72, -0.86], [0, 0]], cruise: 8, brake: 10.2 },
     skid: { centre: [-2, 5], size: [14, 16] },
-    // the panel is a sheet across the bottom: the car rides in the upper half
+    // a screen turned upright, wide enough for the side panels
     journey: {
       exterior: { space: 'world', position: [0.5, 2.6, 15.5], target: [0, 0.5, 0], fov: 36, shift: [0, -0.2] },
       door: { space: 'car', position: [-3.3, 1.55, -0.12], target: [-0.45, 0.8, -0.3], fov: 54, shift: [0, -0.12] },
@@ -266,6 +310,19 @@ export const LAYOUTS = Object.freeze({
       rear: { space: 'car', inside: true, position: [0.02, 1.17, 0.02], target: [0.04, 0.76, 1.05], fov: 86, shift: [0, -0.16] },
       engine: { space: 'car', position: [1.6, 3.2, -4.1], target: [0.0, 0.64, -1.3], fov: 44, shift: [0, -0.2] },
       finale: { space: 'world', position: [0.5, 2.6, 15.5], target: [0, 0.5, 0], fov: 36, shift: [0, -0.2] },
+    },
+    // phones and tablets held upright: the car takes the room between the title and the low bar
+    overBar: {
+      exterior: { space: 'world', fill: true, position: [-2.413, 4.741, 11.4], target: [0, 0.5, 0], fov: 36, shift: [0.055, -0.005] },
+      door: { space: 'car', position: [-3.3, 1.55, -0.12], target: [-0.45, 0.8, -0.3], fov: 50, shift: [0, -0.05] },
+      cabin: { space: 'car', inside: true, position: [-0.3, 1.17, 0.3], target: [-0.12, 0.86, -1.6], fov: 70, shift: [0, -0.11] },
+      rear: { space: 'car', inside: true, position: [0.02, 1.17, 0.02], target: [0.04, 0.76, 1.05], fov: 78, shift: [0, -0.05] },
+      engine: { space: 'car', fill: true, position: [0.7, 2.7, -4.4], target: [0.0, 1.0, -1.35], fov: 41, shift: [0, -0.095] },
+      finale: { space: 'world', fill: true, position: [-2.651, 1.126, 9.276], target: [0, 0.62, 0], fov: 45.5, shift: [0.075, 0.02] },
+      // what the camera comes to while a tab is open (ATTENTION)
+      wheel: { space: 'car', fill: true, position: [-4.883, 1.573, -4.366], target: [-0.8, 0.5, -1.4], fov: 40, shift: [0, 0.045] },
+      accents: { space: 'car', fill: true, position: [-5.618, 1.853, -4.073], target: [-0.7, 0.62, -1.0], fov: 42, shift: [0, 0.03] },
+      inlay: { space: 'car', inside: true, position: [-0.02, 1.18, 0.42], target: [-0.02, 0.82, -1.5], fov: 66, shift: [0, -0.12] },
     },
   },
 });

@@ -8,6 +8,7 @@ export class Stage {
   #dprCap;
   #width = 1;
   #height = 1;
+  #seen = 1; // the share of the canvas's height in view
   #shift = [0, 0];
 
   constructor(canvas, dprCap) {
@@ -32,8 +33,14 @@ export class Stage {
     return this.#camera;
   }
 
+  /** The shape of the picture: the part of the canvas in view */
   get aspect() {
-    return this.#width / this.#height;
+    return this.#width / (this.#height * this.#seen);
+  }
+
+  /** The canvas on the page, in CSS pixels */
+  get size() {
+    return { width: this.#width, height: this.#height };
   }
 
   get pixels() {
@@ -41,12 +48,22 @@ export class Stage {
     return { width: Math.round(this.#width * ratio), height: Math.round(this.#height * ratio) };
   }
 
+  /** Whether the canvas is drawn at this size already, on this display */
+  isSized(width, height) {
+    return width === this.#width && height === this.#height && this.#renderer.getPixelRatio() === this.#sharpness();
+  }
+
   resize(width, height) {
     this.#width = Math.max(1, width);
     this.#height = Math.max(1, height);
-    this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.#dprCap));
+    this.#renderer.setPixelRatio(this.#sharpness());
     this.#renderer.setSize(this.#width, this.#height, false);
-    this.#camera.aspect = this.aspect;
+    this.#applyShift();
+  }
+
+  /** Composes the picture for this share of the canvas's height, from its top; below, the same view goes on */
+  see(share) {
+    this.#seen = share;
     this.#applyShift();
   }
 
@@ -61,7 +78,7 @@ export class Stage {
     this.#applyShift();
   }
 
-  /** Where the ground's horizon falls, as a fraction of the screen height from the top */
+  /** Where the ground's horizon falls, as a fraction of the canvas's height from its top */
   horizon() {
     const camera = this.#camera;
     camera.updateMatrixWorld();
@@ -86,11 +103,18 @@ export class Stage {
     this.#renderer.render(scene, camera);
   }
 
+  /** Pixels of the canvas for one of the page's: the display's own, up to the tier's cap */
+  #sharpness() {
+    return Math.min(window.devicePixelRatio || 1, this.#dprCap);
+  }
+
   #applyShift() {
     const [sx, sy] = this.#shift;
     const w = this.#width;
     const h = this.#height;
-    this.#camera.setViewOffset(w, h, -sx * w, -sy * h, w, h);
+    const seen = h * this.#seen;
+    this.#camera.aspect = this.aspect;
+    this.#camera.setViewOffset(w, seen, -sx * w, -sy * seen, w, h);
     this.#camera.updateProjectionMatrix();
   }
 }

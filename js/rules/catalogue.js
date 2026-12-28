@@ -116,13 +116,16 @@ export const ENERGIES = freezeAll([
 /**
  * Versions by energy, with the figures the instruments show and the legal line they need. A figure is
  * [value, unit, gauge]: how far its instrument's arc goes (the range out of 700 km, the power out of
- * 450 kW, the torque out of 700 Nm, a sprint against 8 s: the shorter, the fuller).
+ * 450 kW, the torque out of 700 Nm, a sprint against 8 s: the shorter, the fuller). An E
+ * also says what it has where the Six carries its engine (the design brief): its front boot and its drive.
  */
 export const VERSIONS = Object.freeze({
   E: freezeAll([
     { id: 'Essential', price: 59900, co2: 'A', wheel: 'aero', figures: [['640', 'km WLTP', 0.91], ['250', 'kW', 0.56], ['5.6', 's 0–100 km/h', 0.3]],
+      boot: '60 L', drive: 'Rear wheels, one motor',
       legal: 'Electricity consumption 16.0 kWh/100 km, range 640 km (WLTP combined). Electric cars pay no malus.' },
     { id: 'Signature', price: 72900, co2: 'A', wheel: 'fan', figures: [['590', 'km WLTP', 0.84], ['400', 'kW', 0.89], ['3.9', 's 0–100 km/h', 0.51]],
+      boot: '60 L, over the front motor', drive: 'All wheels, two motors',
       legal: 'Electricity consumption 17.4 kWh/100 km, range 590 km (WLTP combined). Electric cars pay no malus.' },
   ]),
   Six: freezeAll([
@@ -136,14 +139,17 @@ export const VERSIONS = Object.freeze({
 /** The Six's options, chosen under the open bonnet: the exhaust (its tips in the rear grille) and
  * the engine cover's finish, brass or lacquered carbon. They cost nothing on an E, which has neither. */
 export const EXHAUSTS = freezeAll([
-  { id: 'standard', label: 'Standard', detail: 'Two tips', price: 0 },
-  { id: 'sport', label: 'Sport', detail: 'Four tips, active valves', price: 2900 },
+  { id: 'standard', label: 'Standard', detail: 'Two tips', tips: 2, price: 0 },
+  { id: 'sport', label: 'Sport', detail: 'Four tips, active valves', tips: 4, price: 2900 },
 ]);
 
 export const COVERS = freezeAll([
   { id: 'brass', label: 'Brass', hex: '#C9A35A', metalness: 1, roughness: 0.3, weave: 0, price: 0 },
   { id: 'carbon', label: 'Carbon', hex: '#1E1F21', metalness: 0, roughness: 0.24, weave: 1, price: 1800 },
 ]);
+
+/** The fields an E has not: its version says its front boot and its drive in their place */
+export const SIX_ONLY = Object.freeze(['exhaust', 'cover']);
 
 /**
  * The car the landing shows: Céladon on Fan 25 wheels, the Nacre cabin in carbon twill (the store

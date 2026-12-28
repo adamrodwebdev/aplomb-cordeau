@@ -2,7 +2,9 @@
  * The light the paint reflects: the road at dawn and the studio, then the tonal arc's other lights
  * (their scenes: EnvironmentScenes). Car paint is a mirror: it looks real only when what it mirrors
  * has structure. The first screen's two are read with the scene's boot; the arc's follow in the
- * background (`more`), and the night studio's stands in for any not there yet.
+ * background (`more`), and the night studio's stands in for any not there yet. The files stay in
+ * memory (1.4 MB for the six): the maps lie on the graphics chip alone, and a phone can take it back.
+ * One of the first screen's two whose file does not come, or cannot be decoded, is drawn in the page.
  *
  * Both maps are drawn once, off the page, by `tools/bake-environments.mjs`, and read here from two
  * files. Drawn in the page, PMREM compiled its blur programs on the main thread: one task of about
@@ -16,6 +18,7 @@
  * mip levels): bake the files again.
  */
 import * as THREE from 'three';
+import { readThroughCuts } from '../connection.js';
 import { nextTask } from '../time.js';
 
 /** The low sun's direction at dawn, behind the car on the left (the road's key light uses it too) */
@@ -53,7 +56,7 @@ const DECODE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Reads one file at the door (its size, the PNG signature, then a 768 × 2048 8-bit RGB header) into a bitmap */
+/** Reads one file at the door: its size, the PNG signature, then a 768 × 2048 8-bit RGB header */
 async function readFile(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`environment: HTTP ${response.status}`);
@@ -66,8 +69,10 @@ async function readFile(url) {
     && header.getUint32(8) === WIDTH && header.getUint32(12) === 2 * HEIGHT
     && depth === 8 && colourType === 2 && compression === 0 && filter === 0 && interlace === 0;
   if (!expected) throw new Error('environment: not the expected picture');
-  return createImageBitmap(new Blob([bytes], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  return new Blob([bytes], { type: 'image/png' });
 }
+
+const bitmapOf = (file) => createImageBitmap(file, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 
 /** A target like PMREM's (no depth buffer: nothing is drawn in depth) */
 function cubeUVTarget() {
@@ -119,8 +124,8 @@ class CubeUVDecoder {
     target.dispose();
   }
 
-  /** Draws a file's bitmap into a new cube-UV target and returns the target; the bitmap is closed */
-  decode(bitmap) {
+  /** Draws a file's bitmap into a cube-UV target (a new one, or `target` once more) and returns the target; the bitmap is closed */
+  decode(bitmap, target = cubeUVTarget()) {
     const renderer = this.#renderer;
     const source = new THREE.Texture(bitmap);
     source.flipY = false;
@@ -130,7 +135,6 @@ class CubeUVDecoder {
     source.colorSpace = THREE.NoColorSpace;
     source.premultiplyAlpha = false;
     source.needsUpdate = true;
-    const target = cubeUVTarget();
     const { uniforms } = this.#mesh.material;
     uniforms.tRGBE.value = source;
     const previous = renderer.getRenderTarget();
@@ -142,72 +146,110 @@ class CubeUVDecoder {
     bitmap.close();
     return target;
   }
-
-  dispose() {
-    this.#mesh.geometry.dispose();
-    this.#mesh.material.dispose();
-  }
 }
 
 export class Environments {
-  #maps;
   #renderer;
-  #files;
-  #coming = null;
+  #urls;
+  #files = new Map(); // name → its file, as read
+  #targets = new Map(); // name → render target: what the materials reflect
+  #decoder;
+  #withoutFile = new Set(); // the first screen's lights whose file did not come, or could not be decoded: drawn in the page
 
-  constructor(maps, renderer, files) {
-    this.#maps = maps;
+  /** `urls`: name → where its file is */
+  constructor(renderer, urls) {
     this.#renderer = renderer;
-    this.#files = files;
+    this.#urls = urls;
+    this.#decoder = new CubeUVDecoder(renderer);
+  }
+
+  /** Every light, read and drawn: name → render target (the bake tool's check reads them back) */
+  static async read(renderer, urls) {
+    const lights = new Environments(renderer, urls);
+    await lights.load(ENVIRONMENTS);
+    await lights.draw();
+    if (lights.#files.size < ENVIRONMENTS.length) throw new Error('the environment files could not be read');
+    return lights.#targets;
+  }
+
+  /** Reads the first screen's files, for `draw`. A light whose file cannot be read is drawn in the page: the same light, with the slow start that the files avoid */
+  async load(names = FIRST) {
+    await Promise.all(names.map(async (name) => {
+      try {
+        this.#files.set(name, await readFile(this.#urls[name]));
+      } catch (error) {
+        this.#doWithoutFile(name, error);
+      }
+    }));
   }
 
   /**
-   * The first screen's maps from their files (`files`: name → URL). If a file cannot be read, they are
-   * drawn here instead: the same light, with the slow start the files avoid.
+   * Draws the maps of the lights that came so far, one a task, each in the target that the materials reflect already: again when the
+   * graphics chip came back empty. Those without a file have a new map each time (see `for`)
    */
-  static async load(renderer, files) {
-    const textures = (targets) => new Map([...targets].map(([name, target]) => [name, target.texture]));
-    try {
-      return new Environments(textures(await Environments.read(renderer, files, FIRST)), renderer, files);
-    } catch (error) {
-      console.warn('[drift] the environment files could not be read: drawn in the page instead.', error);
-      const { drawEnvironments } = await import('./EnvironmentScenes.js');
-      return new Environments(textures(drawEnvironments(renderer, {}, FIRST)), renderer, null);
-    }
-  }
-
-  /** Reads and decodes the files of `names`, one a task: name → render target (the bake tool's check reads them back) */
-  static async read(renderer, files, names = ENVIRONMENTS) {
-    const bitmaps = await Promise.all(names.map((name) => readFile(files[name])));
-    const decoder = new CubeUVDecoder(renderer);
-    await decoder.compile();
-    const targets = new Map();
-    for (const [i, name] of names.entries()) {
+  async draw(names = [...this.#files.keys(), ...this.#withoutFile]) {
+    const pictures = await Promise.all(names.filter((name) => this.#files.has(name)).map((name) => this.#pictureOf(name)));
+    const decoded = pictures.filter(({ bitmap }) => bitmap !== null);
+    if (decoded.length > 0) await this.#decoder.compile();
+    for (const { name, bitmap } of decoded) {
       await nextTask();
-      targets.set(name, decoder.decode(bitmaps[i]));
+      if (!this.#files.has(name)) { // the chip came back meanwhile, and the drawing that this began could not decode it: the light does without its file
+        bitmap.close();
+        continue;
+      }
+      this.#targets.set(name, this.#decoder.decode(bitmap, this.#targets.get(name)));
     }
-    decoder.dispose();
-    return targets;
+    await this.#drawInPage(names.filter((name) => this.#withoutFile.has(name)));
   }
 
-  /** The tonal arc's other lights, read in the background once; those that fail leave the night studio's */
-  more() {
-    this.#coming ??= this.#readMore();
-    return this.#coming;
-  }
-
-  async #readMore() {
-    const names = ENVIRONMENTS.filter((name) => !this.#maps.has(name));
-    if (!this.#files || !names.length) return;
+  /** A light's file as a bitmap: null if the browser cannot decode it (short of memory, for one), and the light does without its file */
+  async #pictureOf(name) {
     try {
-      for (const [name, target] of await Environments.read(this.#renderer, this.#files, names)) this.#maps.set(name, target.texture);
+      return { name, bitmap: await bitmapOf(this.#files.get(name)) };
     } catch (error) {
-      console.warn("[drift] the tonal arc's environments could not be read: the night studio stands in.", error);
+      this.#files.delete(name);
+      this.#forget(name);
+      this.#doWithoutFile(name, error);
+      return { name, bitmap: null };
     }
   }
 
-  /** A light's map, or null while it is not there */
+  #doWithoutFile(name, error) {
+    const isFirst = FIRST.includes(name);
+    console.warn(`[drift] no file for the light "${name}": ${isFirst ? 'it is drawn in the page' : 'the night studio\'s stands in'}.`, error);
+    if (isFirst) this.#withoutFile.add(name);
+  }
+
+  async #drawInPage(names) {
+    if (names.length === 0) return;
+    const { drawEnvironments } = await import('./EnvironmentScenes.js');
+    for (const name of names) this.#forget(name);
+    for (const [name, target] of drawEnvironments(this.#renderer, {}, names)) this.#targets.set(name, target);
+  }
+
+  #forget(name) {
+    this.#targets.get(name)?.dispose();
+    this.#targets.delete(name);
+  }
+
+  /**
+   * The tonal arc's other lights, each read on its own in the background: `onRead(name)` once its file is there, to be drawn. One that
+   * does not come leaves the night studio's. `stopped()`: the page went on without the scene
+   */
+  async more(onRead, stopped) {
+    const names = ENVIRONMENTS.filter((name) => !this.#files.has(name) && !this.#withoutFile.has(name));
+    await Promise.all(names.map(async (name) => {
+      try {
+        this.#files.set(name, await readThroughCuts(() => readFile(this.#urls[name]), stopped));
+        if (!stopped()) await onRead(name);
+      } catch (error) {
+        console.warn(`[drift] the light "${name}" did not come: the night studio's stands in.`, error);
+      }
+    }));
+  }
+
+  /** A light's map, or null while it is not there. It may be another one after `draw`: to be asked for at each frame */
   for(name) {
-    return this.#maps.get(name) ?? null;
+    return this.#targets.get(name)?.texture ?? null;
   }
 }

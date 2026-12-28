@@ -4,7 +4,8 @@
  * chapter on screen (its thread grows as the visitor reads), swings with the scroll and with the
  * braking, then rests, true and vertical, on the frame the car settles: d'aplomb. A pendulum on a
  * spring, still with reduced motion. A link takes the visitor to its chapter (`goTo`, in screens) and
- * gives the chapter's heading the focus once it shows, so the keyboard carries on from there.
+ * gives the chapter's heading the focus once it shows, so the keyboard carries on from there. On the page
+ * without the scene (`stopped`) its links are plain ones again.
  */
 import { springStep } from '../rules/math.js';
 import { CHAPTER_INDEX, chapterAt } from '../rules/choreography.js';
@@ -22,7 +23,7 @@ export class PlumbLine {
   #shown = Number.NaN;
   #current = -1;
 
-  constructor(element, { goTo, reduced }) {
+  constructor(element, { goTo, reduced, stopped }) {
     this.#element = element;
     this.#goTo = goTo;
     this.#reduced = reduced;
@@ -31,7 +32,7 @@ export class PlumbLine {
     element.addEventListener('click', (event) => {
       const link = event.target instanceof Element ? event.target.closest('[data-chapter-link]') : null;
       const index = link ? this.#links.indexOf(link) : -1;
-      if (index < 0) return;
+      if (index < 0 || stopped()) return;
       event.preventDefault();
       this.#jump(index, link);
     });

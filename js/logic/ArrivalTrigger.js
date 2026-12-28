@@ -29,6 +29,12 @@ export class ArrivalTrigger {
     if (this.#state === 'leaving' && this.#clock >= this.#leaveSeconds) this.#begin('away');
   }
 
+  /** The car stands there already: another layout (a phone turned) takes it over as it is, without a second arrival */
+  park() {
+    this.#begin('parked');
+    this.#clock = this.#parkAt;
+  }
+
   #begin(state) {
     this.#state = state;
     this.#clock = 0;

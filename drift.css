@@ -1,5 +1,3 @@
-/* Aplomb drift prototype. Mobile first: the base styles are the phone's, `width >=` breakpoints in
-   rem add the rest. Code only feeds custom properties (--phase, --t, --horizon…); every look is here. */
 
 :root {
   color-scheme: dark;
@@ -11,38 +9,30 @@
   --brass: #d2a65a;
   --brass-fill: #c79a4e;
   --on-brass: #15171a;
-  --screens: 6.3;          /* the pinned landing's scroll, in screen heights (rules/choreography.js) */
-  --horizon: 40%;          /* where the 3D ground meets the sky, measured by the scene */
-  --horizon-y: 0.4;        /* the same, as a fraction of the screen's height */
-  --headline-size: clamp(2.1rem, 1rem + 4.6vw, 5.25rem); /* TWO ENERGIES. holds one line on a 360 px phone */
-  --copy-x: 1rem;          /* the copy's side margin */
-  --phase: 0;              /* 0 road, 1 showroom, crossed under the water on the glass */
+  --screens: 6.3;
+  --horizon: 40%;
+  --horizon-y: 0.4;
+  --headline-size: min(11.9vw, clamp(2.1rem, 1rem + 4.6vw, 5.25rem));
+  --copy-x: 1rem;
+  --phase: 0;
   --road-copy: 1;
   --show-copy: 0;
   --caption: 0;
-  --t: 0;                  /* the road headline's tension */
-  --show-t: 1;             /* the showroom headline's tension */
-  --swing: 0deg;           /* the plumb line */
-  --panel: rgb(14 17 20 / 0.8);        /* the journey's glass, and its total's foot */
-  --panel-solid: rgb(14 17 20 / 0.96);
+  --t: 0;
+  --show-t: 1;
+  --swing: 0deg;
+  --panel: rgb(14 17 20 / 0.8);
+  --panel-solid: rgb(14 17 20);
   --ghost: rgb(14 17 20 / 0.35);
 }
 html[data-theme='light'] { color-scheme: light; }
 
-/* ---------- the tonal arc (direction C, the user's choice of 2026-11-16) ----------
-   The scene names the light of the moment on the root (data-light): dawn on the road, the studio for
-   the showroom, the exterior and the cabin, the workshop (the Six) or the night (the E) for the
-   energy, dusk for the finale, the page's after the landing. The studio and the page follow the
-   visitor's theme (data-theme); the other lights belong to the story. --ground is each light's own
-   colour: the page under the plates and the masthead's veil, eased from one to the next. */
 @property --ground { syntax: '<color>'; inherits: true; initial-value: #0e1114; }
-html { --ground: #0e1114; transition: --ground 0.8s ease; }
-html[data-theme='light']:is([data-light='studio'], [data-light='page']) { --ground: #edeff0; }
-html[data-light='workshop'] { --ground: #1d140d; }
-html[data-light='night'] { --ground: #0b1229; }
-html[data-light='dusk'] { --ground: #22151b; }
-/* the light tone: the white studio and the page in the light theme (the brief's studio, graphite and
-   brass); everything else keeps the night's */
+html { --shade: #0e1114; --ground: var(--shade); transition: --ground 0.8s ease; }
+html[data-theme='light']:is([data-light='studio'], [data-light='page']) { --shade: #fff; --ground: #edeff0; }
+html[data-light='workshop'] { --shade: #1d140d; }
+html[data-light='night'] { --shade: #0b1229; }
+html[data-light='dusk'] { --shade: #22151b; }
 html[data-theme='light']:is([data-light='studio'], [data-light='page']) .masthead,
 html[data-theme='light'][data-light='studio'] :is(.copy--showroom, .plumb, .turntable, [data-panel='exterior'], [data-panel='cabin']),
 html[data-theme='light'] :is(.after, .notes, .site-footer, .page-head, .page-body),
@@ -56,19 +46,16 @@ html[data-theme='light'].no-scene :is(.panel--showroom, [data-panel='exterior'],
   --brass-fill: #b8893e;
   --on-brass: #15171a;
   --panel: rgb(248 249 249 / 0.82);
-  --panel-solid: rgb(248 249 249 / 0.97);
+  --panel-solid: rgb(248 249 249);
   --ghost: rgb(248 249 249 / 0.5);
   color: var(--ink);
 }
 
-/* ---------- Aplomb Estoc, our display face (fonts/estoc): its axis TENS follows the drift ---------- */
 @font-face {
   font-family: 'Aplomb Estoc';
   src: url('./fonts/AplombEstoc-VF.woff2') format('woff2');
   font-display: swap;
 }
-/* the body's and the labels' faces, served with the site (2026-11-16, nothing from another site):
-   Archivo (Omnibus-Type) and Geist Mono (Vercel), SIL Open Font License 1.1, latin, variable */
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
@@ -86,13 +73,11 @@ html[data-theme='light'].no-scene :is(.panel--showroom, [data-panel='exterior'],
   src: url('./fonts/geist-mono/geist-mono-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-/* the same face at TENS 100 for the words the tyres write: a canvas cannot set a font's axes */
 @font-face {
   font-family: 'Aplomb Estoc Fierce';
   src: url('./fonts/AplombEstoc-Fierce.woff2') format('woff2');
   font-display: block;
 }
-/* Arial set to Estoc's metrics (headline widths, ascent, descent), so nothing moves when it arrives */
 @font-face {
   font-family: 'Estoc Fallback';
   src: local('Arial'), local('ArialMT');
@@ -102,7 +87,6 @@ html[data-theme='light'].no-scene :is(.panel--showroom, [data-panel='exterior'],
   line-gap-override: 0%;
 }
 
-/* ---------- the cursor tells what can be clicked (the user's rule, 2026-11-09) ---------- */
 html { cursor: default; }
 :where(a[href], area[href], button, select, summary, label[for],
   [role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='option'], [role='switch'],
@@ -113,17 +97,12 @@ html { cursor: default; }
   [type='number'], [type='tel'], [type='url']), textarea, [contenteditable='true']) { cursor: text; }
 :disabled, [aria-disabled='true'] { cursor: not-allowed; }
 
-/* ---------- titles and interface out of the selection (the user's rule, 2026-11-16) ----------
-   Headings, microcopy, the masthead, the index, the docks' controls and the scene's labels cannot be
-   selected, nor open a phone's long-press menu; the paragraphs, the notes, the summary and the legal
-   line stay selectable, with a brass tint that keeps the text's own colour. */
 :where(h1, h2, h3, label, legend, button, summary, .btn, .kicker, .mono, .headline, .lede, .masthead,
   .plumb, .cfg-tabs, .cfg-total, .engine-notes, .water-caption, .turntable, .gate) {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 ::selection { background: color-mix(in srgb, var(--brass-fill) 32%, transparent); }
 
-/* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; }
 body {
@@ -132,10 +111,10 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   overflow-x: clip;
+  overflow-wrap: break-word;
 }
 .mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
-/* every heading in Aplomb Estoc (the user, 2026-11-10: "everywhere"); the Six takes its fierce end */
 .h2, .h3 { font-family: 'Aplomb Estoc', 'Estoc Fallback', sans-serif; font-weight: 400; font-synthesis: none; text-transform: uppercase; }
 .h2 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem); line-height: 1.05; margin: 0.5rem 0 1.5rem; text-wrap: balance; }
 .h3 { font-size: 1.25rem; margin: 0.25rem 0 0.5rem; }
@@ -152,47 +131,47 @@ code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.9em; col
 .skip:focus-visible { transform: none; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 
-/* ---------- masthead ---------- */
+html:not(.has-scene) { scroll-padding-top: 5.5rem; }
+html:not(.has-scene) h2 { scroll-margin-top: 2.5rem; }
 .masthead {
   position: fixed; inset: 0 0 auto 0; z-index: 30;
   display: flex; align-items: center; gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 72%, transparent), transparent);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 72%, transparent), color-mix(in srgb, var(--ground) 50%, transparent) 60%, transparent);
 }
-.brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; min-height: 2.75rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; margin-inline-end: auto; color: var(--ink); text-decoration: none; min-height: 2.75rem; }
 .brand-mark { width: 1.75rem; height: 1.75rem; }
 .brand-word { font-weight: 800; font-stretch: 125%; letter-spacing: 0.32em; text-transform: uppercase; font-size: 0.95rem; }
-/* the narrowest phones: the word tightens so the three switches and the test drive keep one line */
 @media (width < 24rem) { .brand-word { letter-spacing: 0.2em; font-size: 0.85rem; } }
-/* under 22rem the emblem stands alone (the link keeps its name, Aplomb, home) */
 @media (width < 22rem) { .brand-word { display: none; } }
+@media (width < 16rem) {
+  .masthead { padding-inline: 0.75rem; }
+  .masthead .btn-accent { display: none; }
+}
 .masthead .btn { white-space: nowrap; }
-/* past the landing the page scrolls under the masthead: its veil becomes glass */
 html[data-light='page'] .masthead {
   background: color-mix(in srgb, var(--ground) 86%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 1px 0 var(--line);
 }
-.badge { display: none; color: var(--ink-2); margin-inline-start: auto; }
-.masthead .btn { margin-inline-start: auto; }
-.masthead .sound-toggle + .btn { margin-inline-start: 0; }
+.badge { display: none; color: var(--ink-2); margin-inline-end: 1rem; }
 @media (width >= 48rem) {
   .masthead { padding: 1rem 2rem; gap: 0.75rem; }
   .badge { display: block; }
-  .masthead .btn { margin-inline-start: 1rem; }
-  .masthead .sound-toggle + .btn { margin-inline-start: 0; }
+  .has-scene:not([data-light='page']) .badge { background-color: var(--panel); }
+  .has-scene .badge { margin-inline-end: 0.25rem; padding: 0.25rem 0.375rem; border-radius: 0.45rem; }
 }
-/* the theme's switch: an icon, its name for screen readers; the half moon turns over */
 .theme-toggle { min-width: 2.75rem; padding: 0; }
-.theme-icon { width: 1.15rem; height: 1.15rem; transition: rotate 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.theme-icon { width: 1.15rem; height: 1.15rem; flex: none; transition: rotate 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .theme-toggle[aria-pressed='true'] .theme-icon { rotate: 180deg; }
-.masthead .theme-toggle + .sound-toggle { margin-inline-start: 0; }
-/* the Sound switch: an icon on phones (its name stays for screen readers), the word from 40rem */
 .sound-toggle { min-width: 2.75rem; padding: 0; gap: 0.45rem; }
+.has-scene .sound-toggle { transition: background-color 0.3s, border-color 0.3s, color 0.3s, opacity 0.25s ease; }
+.has-scene .sound-toggle[hidden] { display: inline-flex; opacity: 0; visibility: hidden; }
 .sound-icon { width: 1.15rem; height: 1.15rem; flex: none; }
+.sound-icon :is(.sound-waves, .sound-mute) { transition: opacity 0.15s ease; }
 .sound-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sound-toggle .sound-waves, .sound-toggle[aria-pressed='true'] .sound-mute { display: none; }
-.sound-toggle[aria-pressed='true'] .sound-waves { display: inline; }
+.sound-toggle .sound-waves, .sound-toggle[aria-pressed='true'] .sound-mute { opacity: 0; }
+.sound-toggle[aria-pressed='true'] .sound-waves { opacity: 1; }
 .sound-toggle[aria-pressed='true'] { border-color: var(--brass); color: var(--brass); }
 .no-scene .sound-toggle, .sound-toggle[hidden] { display: none; }
 @media (width >= 40rem) {
@@ -200,7 +179,6 @@ html[data-light='page'] .masthead {
   .sound-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 
-/* ---------- buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 2.75rem; padding: 0 1.25rem; border-radius: 999px;
@@ -212,9 +190,7 @@ html[data-light='page'] .masthead {
 .btn-accent:hover { background: var(--brass); }
 .btn-ghost { background: var(--ghost); color: var(--ink); border-color: var(--line); }
 .btn-ghost:hover { border-color: var(--ink-2); }
-.btn[aria-disabled='true'] { opacity: 0.45; }
 
-/* ---------- the landing: stacked by default (no script, no WebGL, reduced motion) ---------- */
 .landing { position: relative; }
 .stage { position: relative; }
 .panel { position: relative; min-height: 100svh; display: grid; overflow: clip; }
@@ -229,25 +205,22 @@ html[data-light='page'] .masthead {
   font-family: 'Aplomb Estoc', 'Estoc Fallback', sans-serif;
   font-size: var(--headline-size);
   font-weight: 400;
-  font-synthesis: none;       /* the face has one weight: never a faked bold */
+  font-synthesis: none;
   line-height: 0.9;
   text-transform: uppercase;
   text-wrap: balance;
-  /* the tension is the face's own axis: calm at 0; blade cuts, deep notches, heavier stems and a
-     6° lean at 1. Its advances never change, so tensing the headline never reflows it. */
   font-variation-settings: 'TENS' calc(var(--t) * 100);
 }
-/* its lines break where the HTML says: wider than the column beside the car, they run over the
-   empty floor above it (BY DESIGN. is 6.7 em wide, 224 px on a phone) */
 .headline--show { font-variation-settings: 'TENS' calc(var(--show-t) * 100); white-space: nowrap; }
-/* the road headline stands on the wet road's waterline; its reflection (a mirrored copy, hidden
-   from assistive tech) lies below it in the water. Both flip about the headline's bottom edge. */
 .waterline { position: relative; margin: 0.75rem 0 1rem; }
 .waterline .headline { margin: 0; }
 .headline--mirror { display: none; }
 .lede { color: var(--ink-2); max-width: 30rem; margin: 0 0 1.5rem; font-size: 1.05rem; }
 .cue { color: var(--ink-2); margin: 0; }
+.unbroken { white-space: nowrap; }
 .ctas, .turn { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+html:not(.has-scene) .turn { display: none; }
+.no-js :is(.journey, .ctas, .theme-toggle, .masthead [data-demo]) { display: none; }
 
 .plate--road {
   background:
@@ -261,6 +234,8 @@ html[data-light='page'] .masthead {
       #24272a calc(var(--horizon) + 18%),
       #111315 100%);
 }
+html:not(.has-scene) .copy--road { max-width: 62rem; }
+html:not(.has-scene) .panel--road { --horizon: max(40%, 14rem); }
 .plate--showroom {
   background:
     radial-gradient(70% 30% at 55% calc(var(--horizon) + 14%), rgb(236 238 240 / 0.12), transparent 70%),
@@ -271,7 +246,6 @@ html[data-light='page'] .masthead {
       #22252a calc(var(--horizon) + 20%),
       #131518 100%);
 }
-/* the white studio, over the night one: the theme crosses from one to the other */
 .plate--showroom::after {
   content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease;
   background:
@@ -284,8 +258,6 @@ html[data-light='page'] .masthead {
       #d8dcdf 100%);
 }
 html[data-theme='light'] .plate--showroom::after { opacity: 1; }
-/* the arc's other lights over the studio: the energy's, then dusk. One coming over another holds the
-   last until it is covered; back to the studio, they fade */
 .lights { display: none; }
 .light { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
 html:is([data-light='workshop'], [data-light='night'], [data-light='dusk']) .light { transition: opacity 0s linear 0.8s; }
@@ -315,39 +287,36 @@ html[data-light='dusk'] .light--dusk { z-index: 1; opacity: 1; transition: opaci
 .bar:nth-child(1) { top: 9%; }
 .bar:nth-child(2) { top: 14%; left: 16%; right: 16%; opacity: 0.75; }
 .bar:nth-child(3) { top: 18.5%; left: 21%; right: 21%; opacity: 0.55; }
+html:not(.has-scene) .panel--showroom { --horizon: 60%; }
+html:not(.has-scene) .bar:nth-child(1) { top: 9svh; }
+html:not(.has-scene) .bar:nth-child(2) { top: 14svh; }
+html:not(.has-scene) .bar:nth-child(3) { top: 18.5svh; }
+html:not(.has-scene) .copy--showroom { padding-top: max(6.5rem, 18.5svh + 2.25rem); }
 
-.turntable, .water-caption, .showroom-mark { display: none; }
+.turntable, .water-caption { display: none; }
 .scene { display: none; }
 
-/* ---------- the pinned landing, once the scene is coming ---------- */
-.has-scene .landing { height: calc(100svh * (1 + var(--screens))); }
-.has-scene .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.has-scene .landing { height: calc(100svh * var(--screens) + 100lvh); }
+.has-scene .stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
 .has-scene .panel { position: absolute; inset: 0; min-height: 0; }
-/* a stacking context of their own: the coming light's z-index stays under the copy's */
 .has-scene .lights { display: block; position: absolute; inset: 0; z-index: 0; isolation: isolate; pointer-events: none; }
 .has-scene .panel--road .plate { opacity: calc(1 - var(--phase)); }
 .has-scene .panel--showroom .plate { opacity: var(--phase); }
 .has-scene .copy--road { opacity: var(--road-copy); }
-.has-scene .copy--showroom { opacity: var(--show-copy); }
-.has-scene [data-phase='road'] .copy--showroom,
+@property --showroom-words { syntax: '<number>'; inherits: false; initial-value: 1; }
+.has-scene .copy--showroom { opacity: calc(var(--show-copy) * var(--showroom-words, 1)); transition: --showroom-words 0.14s ease-out 0.11s; }
 .has-scene [data-phase='showroom'] .copy--road { visibility: hidden; }
 .has-scene .scene {
-  display: block; position: fixed; inset: 0; z-index: 20;
-  width: 100%; height: 100%; pointer-events: none;
+  display: block; position: fixed; inset: 0 0 auto; z-index: 20;
+  width: 100%; height: 100lvh; pointer-events: none;
 }
 .has-scene .scene.is-off { visibility: hidden; }
 
-/* The poster: the scene's first frame (the car and its water, transparent elsewhere), painted from
-   the HTML, the page's LCP, until the scene draws its own and it fades. Its frame is laid as the
-   scene's camera lays it: scaled to the height (the field of view is vertical), shifted as the
-   camera's view offset (a share of the width), and pulled back on narrow screens about the point
-   the camera looks at (--pull from the inline script). The car's picture sits in that frame where
-   it was cut from (--cx, --cy, --cw, --ch); tools/bake-posters.mjs renders, cuts and writes them. */
 .poster { display: none; }
 .has-scene .poster {
   display: block; position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none;
   container-type: size;
-  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
 }
 .scene-live .poster { opacity: 0; visibility: hidden; }
 .poster-frame {
@@ -359,36 +328,28 @@ html[data-light='dusk'] .light--dusk { z-index: 1; opacity: 1; transition: opaci
   position: absolute; max-width: none;
   left: calc(var(--cx) * 100%); top: calc(var(--cy) * 100%); width: calc(var(--cw) * 100%); height: calc(var(--ch) * 100%);
 }
-/* poster:start (written by tools/bake-posters.mjs) */
 .poster { --pa: 2.40000; --sx: 0.1; --sy: 0.12; --cx: 0.00000; --cy: 0.47130; --cw: 1.00000; --ch: 0.52870; }
-.has-scene .stage { --horizon: 47.64%; --horizon-y: 0.4764; }
+.has-scene .stage { --horizon: calc(47.64% * var(--seen, 1)); --horizon-y: calc(0.4764 * var(--seen, 1)); }
 @media (max-aspect-ratio: 850/1000) {
   .poster { --pa: 0.84444; --sx: 0; --sy: 0.16; --cx: 0.00000; --cy: 0.54861; --cw: 1.00000; --ch: 0.45139; }
-  .has-scene .stage { --horizon: 46.56%; --horizon-y: 0.4656; }
+  .has-scene .stage { --horizon: calc(46.56% * var(--seen, 1)); --horizon-y: calc(0.4656 * var(--seen, 1)); }
 }
-/* poster:end */
 
-/* ---------- the story gate (the user's request of 2026-11-17) ----------
-   A visitor who scrolls before the car is live waits at the top: the page stops scrolling, the
-   hero's cue fades, and the boot's progress shows at the foot of the screen, on the empty road and
-   in line with the copy, with a way out to the page without 3D. Never shown without the scene, nor
-   to a visitor who has not tried to scroll (Lighthouse never does). Its gutter kept, the page does not
-   shift sideways when its scrollbar goes. */
 .gate { display: none; }
 .has-scene .gate {
   display: grid; gap: 0.55rem; position: fixed; z-index: 35;
   left: var(--copy-x); bottom: calc(clamp(1.25rem, 5svh, 2.5rem) + env(safe-area-inset-bottom));
   width: min(19rem, 100% - 2 * var(--copy-x));
   visibility: hidden; opacity: 0; translate: 0 0.35rem;
-  transition: opacity 0.45s ease, translate 0.45s ease, visibility 0s linear 0.45s;
+  transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s linear 0.25s;
 }
 .has-scene.story-held .gate {
   visibility: visible; opacity: 1; translate: 0 0;
-  transition: opacity 0.3s ease, translate 0.3s ease, visibility 0s;
+  transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s;
 }
 html.has-scene { scrollbar-gutter: stable; }
 html.story-held { overflow: hidden; }
-.cue { transition: opacity 0.3s ease; }
+.cue { transition: opacity 0.25s ease; }
 .story-held .cue { opacity: 0; }
 .gate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0; color: var(--ink); }
 .gate-percent { color: var(--brass); font-variant-numeric: tabular-nums; }
@@ -406,11 +367,14 @@ html.story-held { overflow: hidden; }
 @media (hover: hover) {
   .gate-skip:hover { color: var(--ink); text-decoration-color: currentColor; }
 }
-/* a very short screen (a laptop at 400 % zoom, 320 x 256): the gate takes the lede's place while it
-   shows, as it takes the cue's; both come back when the page lets go */
-@media (height < 22rem) {
-  .has-scene .copy--road .lede { transition: opacity 0.3s ease; }
+@media (height < 22rem), (max-aspect-ratio: 850/1000) and (height < 44rem), (min-aspect-ratio: 5/4) and (height < 30rem) {
+  .has-scene .copy--road .lede { transition: opacity 0.25s ease; }
   .story-held .copy--road .lede { opacity: 0; }
+}
+@media (min-aspect-ratio: 5/4) and (height < 30rem) {
+  .has-scene .copy--road .kicker { transition: opacity 0.25s ease; }
+  .story-held .copy--road .kicker { opacity: 0; }
+  .has-scene .gate { width: min(19rem, 48vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .has-scene .gate, .has-scene.story-held .gate { translate: none; }
@@ -421,8 +385,8 @@ html.story-held { overflow: hidden; }
   inset: 52% 4% 8% 4%;
   touch-action: pan-y;
 }
-.has-scene [data-ready='true'] .turntable { cursor: grab; }
-.has-scene [data-ready='true'] .turntable.is-grabbing { cursor: grabbing; }
+.has-scene [data-can-turn-car='true'] .turntable { cursor: grab; }
+.has-scene [data-can-turn-car='true'] .turntable.is-grabbing { cursor: grabbing; }
 .has-scene [data-phase='road'] .turntable { display: none; }
 .has-scene .water-caption {
   display: block; position: fixed; z-index: 21; inset: auto 0 18% 0; margin: 0 auto; pointer-events: none;
@@ -430,20 +394,19 @@ html.story-held { overflow: hidden; }
   background: rgb(14 17 20 / 0.72); color: var(--ink);
   opacity: var(--caption);
 }
-/* ---------- the plumb line: the chapters' index (the user's request, 2026-11-16) ----------
-   A tick per chapter, each a link the keyboard reaches; the bob hangs at the chapter on screen, its
-   thread grown as far as the visitor has read, and swings with the scroll (--swing, from the scene).
-   Narrow, a short line under the masthead (the brief's phone); wide, a rail at the right edge. Over
-   the scene and the journey's panels, under the masthead; gone with the landing. */
 .plumb { display: none; }
 .has-scene .plumb {
   display: block; position: fixed; z-index: 29;
-  left: 1.375rem; right: 1.375rem; top: 5.25rem; height: 1.6rem; /* the targets clear the masthead and the screen's edges */
+  left: 1.375rem; right: 1.375rem; top: 5.25rem; height: 1.6rem;
   color: var(--brass);
   transition: opacity 0.4s ease;
 }
 html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
-.plumb::before { content: ''; position: absolute; left: 0; right: 0; top: 0.4rem; height: 1px; background: currentColor; opacity: 0.3; }
+@media (height < 20rem), (max-aspect-ratio: 850/1000) and (height < 31rem) {
+  html[data-light='dawn'] .plumb { opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
+}
+.plumb::before { content: ''; position: absolute; left: 0; right: 0; top: 0.4rem; height: 1px; background: color-mix(in srgb, currentColor 30%, transparent); }
+html[data-light='studio'] .plumb::before { box-shadow: 0 0 0.6rem 0.35rem color-mix(in srgb, var(--shade) 60%, transparent); }
 .plumb-ticks { position: relative; height: 100%; margin: 0; padding: 0; list-style: none; display: flex; justify-content: space-between; }
 .plumb-ticks li { position: relative; width: 0; }
 .plumb-ticks a {
@@ -453,7 +416,6 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 .plumb-tick { width: 1px; height: 0.55rem; background: currentColor; opacity: 0.45; transition: opacity 0.4s ease; }
 .plumb-ticks a.is-past .plumb-tick, .plumb-ticks a[aria-current] .plumb-tick { opacity: 1; }
 .plumb-ticks a:focus-visible { outline: 2px solid var(--brass); outline-offset: -0.35rem; }
-/* each link's name; shown beside the rail when wide */
 .plumb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .plumb-thread {
   position: absolute; left: 0; top: 0.4rem; width: 100%; height: 1px; background: currentColor;
@@ -477,46 +439,40 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   .plumb-pendulum { left: 50%; top: 0; transform: none; transition: none; }
   .plumb-line { height: 1px; transform-origin: top; transform: scaleY(var(--bob-n, 0)); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
   .plumb-bob { top: 0; transform: translateY(var(--bob, 0px)); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-  /* the chapter's name beside the rail: the current one, and the one the pointer or the keyboard is on */
   .plumb-label {
-    right: calc(100% - 0.25rem); top: 50%; width: auto; height: auto; clip-path: none; overflow: visible;
-    translate: 0 -50%; opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+    right: calc(100% - 0.5rem); top: 50%; width: auto; height: auto; clip-path: none; overflow: visible;
+    translate: 0 -50%; opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
     font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--ink-2); text-shadow: 0 0 0.6rem var(--ground), 0 0 0.2rem var(--ground);
+    padding: 0.25rem 0.5rem; border-radius: 0.45rem; background: var(--panel); color: var(--ink-2);
   }
   .plumb-number { color: var(--brass); }
   .plumb-ticks a:is(:hover, :focus-visible, [aria-current]) .plumb-label { opacity: 1; }
-  /* beside the energy's and the finale's panels the current name waits for the pointer or the keyboard */
   html:is([data-light='workshop'], [data-light='night'], [data-light='dusk']) .plumb-ticks a[aria-current]:not(:hover, :focus-visible) .plumb-label { opacity: 0; }
 }
-/* tablets: still a line, under their taller masthead */
 @media (48rem <= width < 64rem) { .has-scene .plumb { top: 5.75rem; left: 2rem; right: 2rem; } }
-/* a heading given the focus by the index shows no ring: it is a place, not a control */
 :is(h1, h2)[tabindex='-1']:focus { outline: none; }
-.has-scene .showroom-mark { display: block; position: absolute; left: 0; width: 1px; height: 1px; top: calc(100svh * 1.85); }
 
-/* phones: the copy sits at the top, the car in the lower half */
-.has-scene .copy { padding-top: 7.5rem; } /* under the masthead and the plumb line's band */
+.has-scene .copy { padding-top: 7.5rem; }
 
-/* the road headline's foot on the horizon whatever its number of lines, its reflection in the wet
-   road below; the lede and the cue under the reflection */
-/* stretch, or the grid's `align-self: start` shrinks it to nothing round its absolute children */
 .has-scene .copy--road { position: absolute; inset: 0; max-width: none; padding: 0; align-self: stretch; justify-self: stretch; }
-/* laid out on the default horizon (40 %), then moved to the one the scene measures by a transform:
-   moved by `bottom`, the headline jumped when the scene booted (a layout shift, CLS 0.03) */
 .has-scene .road-head {
   position: absolute; left: var(--copy-x); right: var(--copy-x);
   bottom: 60%;
-  transform: translateY(calc((var(--horizon-y) - 0.4) * 100svh));
+  transform: translateY(calc((var(--horizon-y) - 0.4) * 100lvh));
   max-width: 62rem;
 }
 .has-scene .road-head .waterline { margin-bottom: 0; }
 .has-scene .road-foot {
   position: absolute; left: var(--copy-x); right: var(--copy-x);
   top: calc(40% + var(--headline-size) * 1.1);
-  transform: translateY(calc((var(--horizon-y) - 0.4) * 100svh));
+  transform: translateY(calc((var(--horizon-y) - 0.4) * 100lvh));
   max-width: 34rem;
 }
+.copy--road :is(.lede, .cue) { color: #fff; font-weight: 500; }
+.has-scene .copy--road { --words: min(1.05rem, max(13px, 5.4svmin)); --small-words: min(0.75rem, max(10px, 3.86svmin)); }
+.has-scene .copy--road .lede { font-size: var(--words); }
+.has-scene .copy--road .mono { font-size: var(--small-words); }
+.copy--road :is(.kicker, .lede, .cue) { text-shadow: 0 0 0.2em rgb(10 12 15 / 0.9), 0 0 0.5em rgb(10 12 15 / 0.9), 0 0 1em rgb(10 12 15 / 0.85), 0 0 2em rgb(10 12 15 / 0.75); }
 .has-scene .headline--mirror {
   display: block;
   position: absolute; inset: 0; margin: 0;
@@ -524,30 +480,29 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   opacity: 0.34;
   transform-origin: 0 100%;
   transform: scaleY(-1);
-  /* in its own frame the mirror's foot is its bottom: strong at the waterline, gone a line below */
   mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.5) 28%, transparent 62%);
   filter: url(#water-ripple);
   pointer-events: none;
 }
 .filters { position: absolute; width: 0; height: 0; overflow: hidden; }
 
+@media (20rem <= width < 21.6rem) { :root { --headline-size: calc((100vw - 2 * var(--copy-x)) / 9.35); } }
+
 @media (width >= 48rem) {
   :root { --copy-x: 2.5rem; }
   .copy { padding: 7.5rem 2.5rem 2rem; }
+  html:not(.has-scene) .copy--showroom { padding-top: max(7.5rem, 18.5svh + 2.5rem); }
   .has-scene .copy { padding-top: 8rem; }
   .has-scene .copy--road { padding: 0; }
   .has-scene .turntable { inset: 30% 6% 10% 34%; }
 }
 @media (width >= 64rem) {
   :root { --copy-x: 4rem; }
-  .has-scene .copy { padding-top: 7rem; } /* the plumb line is a rail at the side from here */
+  .has-scene .copy { padding-top: 7rem; }
   .copy--showroom { max-width: 30rem; }
   .copy { padding-left: 4rem; }
-  /* the showroom on a wide screen (the tonal arc's depth, 2026-11-16): the title large and centred
-     under the canvas, the car standing in front of its second line; the words and buttons at the foot */
-  /* stretched, or `.copy`'s align-self: start shrinks the absolute box to its content */
   .has-scene .copy--showroom {
-    position: absolute; inset: 0; align-self: stretch; justify-self: stretch; max-width: none; padding: 8.5rem calc(var(--copy-x) + 1.5rem) 2rem var(--copy-x);
+    position: absolute; inset: 0 0 auto; height: 100svh; align-self: stretch; justify-self: stretch; max-width: none; padding: 8.5rem calc(var(--copy-x) + 1.5rem) 2rem var(--copy-x);
     display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto 1fr auto;
     column-gap: 2rem; align-items: center;
   }
@@ -558,19 +513,29 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   .has-scene .copy--showroom .turn { grid-row: 4; grid-column: 3; justify-self: end; margin: 0; }
   .has-scene .turntable { inset: 34% 16% 16% 16%; }
 }
+@media (min-aspect-ratio: 850/1000) and (width < 64rem) {
+  .has-scene .road-foot { right: 51%; }
+  .has-scene .road-foot .lede { text-wrap: balance; }
+}
+@media (min-aspect-ratio: 5/4) and (height < 30rem) {
+  .has-scene .copy--road { --headline-size: min(1rem + 4.6vw, 5.25rem, (100vw - 2 * var(--copy-x)) / 15.6); }
+  .has-scene .copy--road .headline { white-space: nowrap; }
+  .has-scene .copy--road :is(br, .cue) { display: none; }
+  .has-scene .road-head .kicker { position: absolute; left: 0; top: calc(100% + var(--headline-size) * 1.1 + var(--words) * 3.9); margin: 0; }
+}
+@media (5/4 <= aspect-ratio < 8/5) and (height < 30rem) { .has-scene .road-head .kicker { display: none; } }
+@media (max-aspect-ratio: 850/1000) and (height < 44rem) {
+  .has-scene .road-foot { top: auto; bottom: calc(100lvh - 100svh + clamp(1.25rem, 5svh, 2.5rem) + env(safe-area-inset-bottom)); transform: none; }
+  .has-scene .road-foot .lede { margin-bottom: calc(var(--words) * 0.85); }
+}
 
-/* ---------- the configurators journey (the user, 2026-11-10) ----------
-   One panel per chapter. Without the scene they stack after the landing; with it they float over
-   the canvas, the chapter on screen shown (data-chapter): a sheet on phones, a side panel wider. */
 .journey { display: grid; gap: 2.5rem; padding: 3rem 1rem 4rem; background: var(--night); }
 .journey-panel { display: grid; gap: 1rem; max-width: 34rem; container: journey-panel / inline-size; }
 .journey .h2 { margin: 0; font-size: clamp(1.45rem, 1.1rem + 1.2vw, 2.1rem); }
 .cfg { display: grid; gap: 0.55rem; min-width: 0; margin: 0; padding: 0; border: 0; }
-.cfg legend { padding: 0; margin-bottom: 0.5rem; color: var(--ink-2); }
-/* a choice of two on one line, its legend beside it: the panels fit a laptop's height. A floated
-   legend is an ordinary child of its fieldset, so it takes the grid's first column */
+.cfg legend { padding: 0; margin-bottom: 0.5rem; }
+.cfg legend, .cfg-name { color: var(--ink-2); }
 .cfg--inline { grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; column-gap: 0.5rem; }
-.cfg--inline legend { float: left; margin: 0; }
 .cfg-swatches, .cfg-chips, .cfg-cards { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .cfg-cards--two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cfg-option {
@@ -579,7 +544,6 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   border: 1px solid var(--line); border-radius: 999px; color: var(--ink);
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
-/* the radio stays real and focusable: it covers its label, invisible, and the label shows its state */
 .cfg-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cfg-option:has(input:checked) { border-color: var(--brass); background: rgb(210 166 90 / 0.1); }
 .cfg-option:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
@@ -590,7 +554,6 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 }
 .cfg-dot { flex: none; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
 .cfg-dot--big { grid-row: span 2; width: 1.5rem; height: 1.5rem; }
-/* a light, not a paint: the light blade's colours glow */
 .cfg-dot--glow { box-shadow: 0 0 0.5rem 0.08rem var(--swatch), inset 0 0 0 1px rgb(255 255 255 / 0.4); }
 .cfg-option--trim, .cfg-option--energy, .cfg-option--version {
   display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 0.65rem; row-gap: 0.1rem;
@@ -598,35 +561,24 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 }
 .cfg-option--energy, .cfg-option--version { grid-template-columns: 1fr; }
 .cfg-option--trim { flex: 1 1 11rem; }
-/* The cabin's tabs share one height (the tallest panel's): the five trims stand in one row, never
-   two, so the inlays' and the light blade's single rows leave no hole under them */
 .cfg--trims .cfg-cards { flex-wrap: nowrap; }
-/* a narrow panel (the phone's sheet): the trims' cards tighter */
 @container journey-panel (width < 22rem) {
   .cfg-option--trim { padding: 0.5rem 0.7rem; column-gap: 0.5rem; }
   .cfg-dot--big { width: 1.1rem; height: 1.1rem; }
 }
-/* the phone's and the tablet's sheet (and the bands without the scene): each tab is one strip that
-   slides sideways in its own band (the page itself never scrolls sideways): the paints, the trims
-   (two and a peek of the next on a phone), the inlays, the light blades, and the two groups side by
-   side of the wheels and of the accents; a mouse gets a thin scrollbar under it */
 @media (width < 64rem) {
   :is(.cfg-swatches[data-options='paint'], .cfg-chips:is([data-options='inlay'], [data-options='blade']), .cfg--trims .cfg-cards, .cfg-tabpanel--pair) {
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
     scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem;
-    /* room for the focus ring, which the strip would clip above and below */
     margin-block: -0.3rem; padding-block: 0.3rem;
   }
-  :is(.cfg-swatches[data-options='paint'], .cfg-chips:is([data-options='inlay'], [data-options='blade']), .cfg--trims .cfg-cards) > .cfg-option,
-  .cfg-tabpanel--pair > .cfg { flex: none; scroll-snap-align: start; }
+  :is(.cfg-swatches[data-options='paint'], .cfg-chips:is([data-options='inlay'], [data-options='blade']), .cfg--trims .cfg-cards) > .cfg-option { flex: none; scroll-snap-align: start; }
+  .cfg-tabpanel--pair > .cfg { flex: none; }
   .cfg-tabpanel--pair .cfg-chips { flex-wrap: nowrap; }
   .cfg-swatches[data-options='paint'] { gap: 0.25rem; }
   .cfg--trims .cfg-option--trim { width: 9rem; }
 }
-/* a dock wide enough over the scene (a tablet's sheet, a desktop's dock): each trim in three short
-   lines, the name, the cloth, then its price, so the five trims fit the dock from 1,024 px on (in two
-   lines they made it 1,050 px wide, and it scrolled sideways under 1,216 px) */
-@container journey-panel (width >= 30rem) {
+@media (width >= 64rem) {
   .has-scene .cfg--trims .cfg-option--trim { flex: none; width: auto; padding: 0.4rem 0.85rem; }
   .has-scene .cfg--trims .cfg-option--trim > span:last-child { white-space: nowrap; font-size: 0.8rem; }
   .has-scene .cfg--trims .cfg-option--trim .cfg-sep { display: none; }
@@ -638,11 +590,13 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 .cfg-option b { font-weight: 600; }
 .cfg-price { white-space: nowrap; }
 .cfg-option em:empty { display: none; }
-.cfg-option span:not([class]), .cfg-option em { color: var(--ink-2); font-size: 0.85rem; font-style: normal; }
+.tile-only { display: none; }
+[data-room] { display: inline-grid; }
+[data-room]::after { content: attr(data-room); height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+.cfg-option span:not([class]), .cfg-option em { color: var(--ink-2); font-size: 0.85rem; font-style: normal; transition: color 0.2s ease; }
+.cfg-option:has(input:checked) :is(span:not([class]), em) { color: color-mix(in srgb, var(--ink-2) 70%, var(--ink)); }
 .cfg-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
 .cfg-figures dt { color: var(--ink-2); }
-/* the big figures in instruments (the brief's rule): an arc as far as the figure's gauge, the value in
-   the ring; brass for the Six, Céladon for the E */
 .cfg-gauge {
   display: grid; justify-items: center; gap: 0.4rem; padding: 0.7rem 0.25rem 0.6rem;
   border: 1px solid var(--line); border-radius: 1rem;
@@ -652,36 +606,37 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   background: conic-gradient(var(--gauge-ink, var(--brass)) calc(var(--gauge) * 1turn), var(--line) 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
-.journey[data-energy='E'] .cfg-gauge { --gauge-ink: #97aea6; }
+.cfg-gauge--electric { --gauge-ink: #97aea6; }
 .cfg-gauge dd { grid-area: 1 / 1; align-self: center; font-size: clamp(1.1rem, 0.9rem + 0.5vw, 1.35rem); }
 .cfg-gauge dt { font-size: 0.6rem; letter-spacing: 0.06em; text-align: center; text-transform: none; }
 .cfg-figure {
   margin: 0; line-height: 1; font-family: 'Aplomb Estoc', 'Estoc Fallback', sans-serif; font-weight: 400; font-synthesis: none;
   font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.3rem);
 }
-.journey[data-energy='Six'] .cfg-figure { font-variation-settings: 'TENS' 100; }
-/* the Six's own options: an E has no exhaust and no engine cover */
-.journey[data-energy='E'] [data-six-only] { display: none; }
+.cfg-gauge--six .cfg-figure { font-variation-settings: 'TENS' 100; }
+.cfg-fact { font-size: 0.9rem; line-height: 1.45; }
 .cfg-legal { margin: 0; color: var(--ink-2); font-size: 0.8rem; line-height: 1.45; }
 .cfg-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin: 0; padding-top: 0.75rem; border-top: 1px solid var(--line); }
 .cfg-total b { font-family: 'Aplomb Estoc', 'Estoc Fallback', sans-serif; font-weight: 400; font-synthesis: none; font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
-/* the price rolls like a counter: each digit a column moved by a transform, the last ones a little later */
 .odometer { display: inline-flex; }
 .odo-digit { display: inline-block; height: 1em; overflow: hidden; }
 .odo-col { display: block; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .odo-col > span { display: block; height: 1em; line-height: 1; }
 .odometer.is-still .odo-col { transition: none; }
+.odo-blank { visibility: hidden; }
 .odo-digit:nth-last-child(2) .odo-col { transition-delay: 40ms; }
 .odo-digit:nth-last-child(1) .odo-col { transition-delay: 80ms; }
+@container journey-panel (width < 19.5rem) {
+  .cfg-total { flex-direction: column; align-items: start; }
+  .odo-blank { order: 1; }
+}
+.cfg-summary-strip { display: contents; }
 .cfg-summary { display: grid; gap: 0.45rem; margin: 0; }
 .cfg-summary div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; align-items: baseline; }
 .cfg-summary dt { color: var(--ink-2); }
 .cfg-summary dd { margin: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* A dock's tabs (the exterior's and the cabin's, 2026-11-16). Equal columns, so a longer choice never
-   pushes its neighbours; each tab says its group and the group's choice on one line, cut short if it
-   must. The open tab: the ink and a brass underline on the rule (its state is not told by colour alone). */
 .cfg-tabs {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 0.75rem;
   max-width: 36rem; border-bottom: 1px solid var(--line);
@@ -700,86 +655,97 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 .cfg-tab-choice { display: flex; align-items: center; gap: 0.4rem; min-width: 0; font-size: 0.875rem; line-height: 1.25; }
 .cfg-tab-choice .cfg-dot { width: 0.6rem; height: 0.6rem; }
 .cfg-tab-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* a narrow dock (the phone's sheet): each tab names its first choice only (the paint, not its finish) */
 @container journey-panel (width < 30rem) {
   .cfg-tab-more { display: none; }
 }
-/* the panels share one cell: the dock keeps the tallest one's height, nothing moves from tab to tab;
-   a closed panel keeps its place unseen (neither shown, focused nor read). A panel holds one group,
-   or two side by side (the wheels and their finish; the calipers and the brightwork). */
-.cfg-tabpanels { display: grid; min-width: 0; }
-.cfg-tabpanel {
-  grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start;
-  gap: 0.5rem 2rem; min-width: 0;
+.cfg-tabpanels, .cfg-either, .cfg-legal { display: grid; min-width: 0; }
+:is(.cfg-tabpanels, .cfg-either, .cfg-legal) > * { grid-area: 1 / 1; min-width: 0; transition: opacity 0.14s ease-out 0.09s, translate 0.14s ease-out 0.09s; }
+.cfg-tabpanel[hidden], .cfg-legal > [hidden], .journey[data-energy='E'] [data-six-only], .journey[data-energy='Six'] [data-electric-only] {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.09s ease-in, visibility 0s linear 0.09s, translate 0s linear 0.09s;
 }
-/* `hidden` hides by display, which would drop the panel's height: only its visibility goes */
-.cfg-tabpanel[hidden] { display: flex; visibility: hidden; }
+.cfg-tabpanel {
+  display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0.5rem 2rem;
+}
+.cfg-tabpanel[hidden] { display: flex; translate: 0 0.35rem; }
+.cfg-legal > [hidden] { display: block; }
 .cfg-tabpanel > .cfg:only-child { flex: 1 1 auto; }
-/* two groups side by side: each legend just before its choices */
 .cfg-tabpanel--pair .cfg--inline { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; }
-.cfg-tabpanel:not([hidden]) { animation: cfg-tab-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes cfg-tab-in { from { opacity: 0; translate: 0 0.35rem; } }
-/* the docks' fold controls live on a wide screen only (the phone keeps its sheet) */
+.cfg-tabs--bar { display: none; }
+.cfg-tabpanels--bar, .cfg-tabpanel--bar { display: contents; }
 .dock-fold, .dock-pill { display: none; }
 .dock-icon { width: 1.15rem; height: 1.15rem; flex: none; }
 
-/* without the scene the panels stack as bands, each in its light of the arc (the studio's by the theme) */
 .no-scene .journey { padding: 0; gap: 0; }
 .no-scene .journey-panel { max-width: none; padding: 3rem max(1rem, calc((100% - 40rem) / 2)) 3.5rem; background: var(--night); }
-.no-scene .journey [data-panel='energy'] { background: #1d140d; }
-.no-scene .journey[data-energy='E'] [data-panel='energy'] { background: #0b1229; }
+.no-scene .journey [data-panel='energy'] { position: relative; isolation: isolate; background: #1d140d; }
+.no-scene .journey [data-panel='energy']::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: #0b1229; opacity: 0; transition: opacity 0.2s ease;
+}
+.no-scene .journey[data-energy='E'] [data-panel='energy']::before { opacity: 1; }
 .no-scene .journey [data-panel='finale'] { background: #22151b; }
+.no-scene .journey-panel { grid-template-columns: minmax(0, 1fr); }
+.no-scene .cfg-tabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); }
+.no-scene .cfg-cards--two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr)); }
+.no-scene .cfg-figures { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); }
+@container journey-panel (width < 17rem) {
+  .no-scene :is(.cfg--inline, .cfg-summary div) { grid-template-columns: minmax(0, 1fr); row-gap: 0.1rem; }
+  .no-scene :is(.cfg-option--exhaust, .cfg-option--cover) { flex-wrap: wrap; max-width: 100%; }
+}
 .has-scene .journey { position: fixed; inset: 0; z-index: 22; display: block; padding: 0; background: none; pointer-events: none; }
 .has-scene .journey-panel {
-  position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.75rem;
-  max-height: 52svh; overflow: auto; gap: 0.85rem;
-  padding: 1rem 1rem 1.1rem; border: 1px solid var(--line); border-radius: 1rem;
-  background: var(--panel); backdrop-filter: blur(14px) saturate(1.15);
-  opacity: 0; visibility: hidden; translate: 0 1rem; pointer-events: auto;
-  transition: opacity 0.35s ease, translate 0.35s ease, visibility 0s linear 0.35s;
+  position: absolute; opacity: 0; visibility: hidden; translate: 0 1rem;
+  transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s linear 0.25s;
 }
 .has-scene :is(.journey[data-chapter='exterior'] [data-panel='exterior'], .journey[data-chapter='cabin'] [data-panel='cabin'],
   .journey[data-chapter='energy'] [data-panel='energy'], .journey[data-chapter='finale'] [data-panel='finale']) {
-  opacity: 1; visibility: visible; translate: 0 0; transition: opacity 0.35s ease, translate 0.35s ease;
-}
-/* the total stays at the panel's foot while its options scroll: each choice shows its price at once */
-.has-scene .journey-panel .cfg-total {
-  position: sticky; bottom: -1.1rem; z-index: 1;
-  margin: 0 -1rem -1.1rem; padding: 0.75rem 1rem 1.1rem;
-  background: var(--panel-solid);
+  opacity: 1; visibility: visible; translate: 0 0; transition: opacity 0.25s ease, translate 0.25s ease;
 }
 .has-scene :is([data-chapter='cabin'], [data-chapter='energy'], [data-chapter='finale']) .turntable { display: none; }
-/* phones: the sheet takes the bottom and the car rides above it, so the showroom's words give way
-   and the turntable follows the car; wider, the words stay beside the car for the exterior */
-.has-scene :is([data-chapter='exterior'], [data-chapter='cabin'], [data-chapter='energy'], [data-chapter='finale']) .copy--showroom { opacity: 0; visibility: hidden; }
-.has-scene [data-chapter='exterior'] .turntable { inset: 14% 4% 52% 4%; }
+.has-scene :is([data-chapter='exterior'], [data-chapter='cabin'], [data-chapter='energy'], [data-chapter='finale'], [data-showroom-words='gone']) .copy--showroom {
+  --showroom-words: 0; visibility: hidden; pointer-events: none;
+  transition: --showroom-words 0.11s ease-out, visibility 0s linear 0.11s;
+}
 @media (width >= 64rem) {
   .has-scene [data-chapter='exterior'] .turntable { inset: 24% 16% 26% 16%; }
   .has-scene .journey-panel {
     left: auto; right: 5rem; top: 50%; bottom: auto; width: min(26rem, 34%);
-    max-height: calc(100svh - 9rem); translate: 1rem -50%;
+    max-height: calc(100svh - 9rem); overflow: auto; gap: 0.85rem; translate: 1rem -50%;
+    padding: 1rem 1rem 1.1rem; border: 1px solid var(--line); border-radius: 1rem;
+    background: var(--panel); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); pointer-events: auto;
+  }
+  .has-scene .journey-panel .cfg-total {
+    position: sticky; bottom: -1.1rem; z-index: 1;
+    margin: 0 -1rem -1.1rem; padding: 0.75rem 1rem 1.1rem;
+    background: var(--panel-solid);
   }
   .has-scene :is(.journey[data-chapter='exterior'] [data-panel='exterior'], .journey[data-chapter='cabin'] [data-panel='cabin'],
     .journey[data-chapter='energy'] [data-panel='energy'], .journey[data-chapter='finale'] [data-panel='finale']) { translate: 0 -50%; }
 }
+@media (width >= 64rem) and (height < 52rem) {
+  .has-scene .journey-panel[data-panel='energy'] { gap: 0.55rem; }
+}
 
-/* The exterior and the cabin dock under the car (the tonal arc, 2026-11-16). On a phone their head and
-   dock lay out as nothing: the sheet stays as it was. On a wide screen the panel is the whole screen,
-   its title large over the scene and its choices in a glass dock at the bottom left, compact (the
-   user's feedback of 2026-11-16: the menu hid the render): as wide as its choices, the tabs and the
-   total on one line, the open group's single row under them, the car free beside it. */
 .journey-head, .journey-dock { display: contents; }
+.has-scene .journey-head .kicker {
+  --soft-ground: color-mix(in srgb, var(--shade) 90%, transparent);
+  width: fit-content; border-radius: 0.6em; background: var(--soft-ground); box-shadow: 0 0 0.7em 0.4em var(--soft-ground);
+}
+.has-scene .journey-head .h2 { text-shadow: 0 0 0.06em var(--shade), 0 0 0.2em var(--shade), 0 0 0.5em color-mix(in srgb, var(--shade) 80%, transparent); }
+.has-scene .journey[data-gaze='back'] [data-panel='cabin'] .journey-head,
+.has-scene:has(.engine-notes[aria-hidden='false']) [data-panel='energy'] .journey-head { opacity: 0; }
 @media (width >= 64rem) {
   .has-scene .journey .journey-panel--dock {
     inset: 0; width: auto; max-width: none; max-height: none; overflow: visible;
     display: grid; grid-template-rows: auto 1fr auto; gap: 0;
     padding: 6.5rem calc(var(--copy-x) + 1.5rem) 1.5rem var(--copy-x); border: 0; border-radius: 0;
-    background: none; backdrop-filter: none; pointer-events: none;
+    background: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
     translate: 0 1rem;
   }
   .has-scene .journey[data-chapter='exterior'] [data-panel='exterior'].journey-panel--dock,
   .has-scene .journey[data-chapter='cabin'] [data-panel='cabin'].journey-panel--dock { translate: 0 0; }
-  .has-scene .journey-panel--dock .journey-head { display: block; max-width: 44rem; }
+  .has-scene .journey-panel--dock .journey-head { display: block; max-width: 44rem; transition: opacity 0.25s ease; }
+  .has-scene .journey-panel:not(.journey-panel--dock) .kicker { background: none; box-shadow: none; }
   .has-scene .journey-panel--dock .journey-head .h2 { margin: 0.5rem 0 0; font-size: clamp(2.6rem, 1rem + 3.4vw, 4.75rem); line-height: 0.94; }
   .has-scene .journey-panel--dock .journey-dock {
     grid-area: 3 / 1; justify-self: start; width: fit-content; max-width: 100%;
@@ -787,19 +753,12 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
     align-items: center; gap: 0.65rem 2.5rem;
     max-height: 42svh; overflow: auto; padding: 0.4rem 1.25rem 0.9rem;
     border: 1px solid var(--line); border-radius: 1.25rem;
-    background: var(--panel); backdrop-filter: blur(18px) saturate(1.2); pointer-events: auto;
+    background: var(--panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); pointer-events: auto;
     box-shadow: 0 1.5rem 3rem -0.75rem rgb(0 0 0 / 0.35);
-    transition: opacity 0.3s ease, translate 0.3s ease, visibility 0s;
+    transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s;
   }
-  /* The cabin's six inlays in two rows of three: in one row they made the dock 1,050 px wide (the
-     carbon twill, 2026-11-17), where the tabs and the total set 823 px, as the exterior's. Each group
-     sits centred in the band the tallest one sets (the trims' three lines, the inlays' two rows). */
   .has-scene .journey-panel--dock .cfg-chips[data-options='inlay'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
   .has-scene .journey-panel--dock .cfg-tabpanel { align-content: center; }
-  /* The dock folds away (the user's request, 2026-11-16: to see the render in full): the button at
-     its corner folds both docks, each leaving a pill with its total that unfolds them. A fade and a
-     slide; the pill shares the dock's cell, so nothing else moves. Shown, the pill inherits its
-     chapter's visibility (`visible` would show it in every chapter). */
   .has-scene .journey-panel--dock .dock-fold {
     grid-area: fold; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-inline: -1rem -0.5rem;
     padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink-2);
@@ -808,10 +767,10 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   .has-scene .journey-panel--dock .dock-pill {
     grid-area: 3 / 1; justify-self: start; align-self: end; position: relative;
     display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.3rem 1.15rem 0.3rem 0.8rem;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--panel); backdrop-filter: blur(18px) saturate(1.2);
+    border: 1px solid var(--line); border-radius: 999px; background: var(--panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
     box-shadow: 0 1rem 2rem -0.75rem rgb(0 0 0 / 0.35); color: var(--ink); font: inherit; pointer-events: auto;
     opacity: 0; visibility: hidden; translate: 0 0.5rem;
-    transition: opacity 0.3s ease, translate 0.3s ease, visibility 0s linear 0.3s;
+    transition: opacity 0.15s ease, translate 0.15s ease, visibility 0s linear 0.15s;
   }
   .has-scene .journey-panel--dock .dock-pill .mono { color: var(--ink-2); }
   .has-scene .journey-panel--dock .dock-pill b {
@@ -825,13 +784,12 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   }
   .has-scene .journey[data-docks='folded'] .journey-panel--dock .journey-dock {
     opacity: 0; translate: 0 1rem; visibility: hidden;
-    transition: opacity 0.3s ease, translate 0.3s ease, visibility 0s linear 0.3s;
+    transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s linear 0.25s;
   }
   .has-scene .journey[data-docks='folded'] .journey-panel--dock .dock-pill {
     opacity: 1; visibility: inherit; translate: 0 0;
-    transition: opacity 0.3s ease 0.1s, translate 0.3s ease 0.1s, visibility 0s;
+    transition: opacity 0.15s ease 0.1s, translate 0.15s ease 0.1s, visibility 0s;
   }
-  /* the tabs in fixed columns: a longer choice never moves its neighbours, nor the dock's edge */
   .has-scene .journey-panel--dock .cfg-tabs { grid-area: tabs; justify-self: start; grid-auto-columns: 10.5rem; }
   .has-scene .journey-panel--dock .cfg-tabpanels { grid-area: panels; }
   .has-scene .journey-panel--dock .cfg-total {
@@ -841,32 +799,202 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   .has-scene .journey-panel--dock .cfg-total b { font-size: 1.6rem; }
 }
 
-/* ---------- the exploded engine's notes ("Épure Aplomb", 2026-11-15) ----------
-   A brass dot on the part, a hairline, a mono label; placed by the scene (--x, --y), each pointing
-   away from the others' middle (data-side). Over the canvas, under the journey's panel. */
+@media (width < 64rem) {
+  .has-scene .journey { --bar-edge: 0.75rem; }
+  .has-scene .journey-panel { inset: 0; display: block; max-width: none; pointer-events: none; }
+  .has-scene .journey-head { display: block; position: absolute; top: max(8.1rem, calc(18.7svh + 0.6rem)); left: 1.375rem; right: 1.375rem; transition: opacity 0.25s ease; }
+  .has-scene .journey-head .h2 { margin: 0.2rem 0 0; font-size: clamp(1.2rem, 0.75rem + 2.3vw, 2rem); }
+  .has-scene .journey-dock {
+    position: absolute; left: 0; right: 0; bottom: 0; pointer-events: auto;
+    display: grid; grid-template: 'tabs total' auto 'choices choices' auto 'legal legal' auto / minmax(0, 1fr) auto; column-gap: 0.75rem;
+    padding: 0 var(--bar-edge) 0.5rem;
+    border-top: 1px solid var(--line); border-radius: 1rem 1rem 0 0;
+    background: var(--panel); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+    transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s;
+  }
+
+  .has-scene .journey-dock .cfg-tabs { grid-area: tabs; display: flex; justify-content: start; gap: 0; max-width: none; margin-inline-start: -0.5rem; border: 0; }
+  .has-scene .journey-dock .cfg-tab { position: relative; min-width: 2.75rem; min-height: 2.9rem; margin: 0; padding: 0.35rem 0.5rem 0; align-content: center; border: 0; }
+  .has-scene .journey-dock .cfg-tab-name { font: 600 0.84rem/1.25 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+  .has-scene .journey-dock .cfg-tab::after {
+    content: ''; position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.3rem; height: 2px; border-radius: 1px; background: var(--brass-fill);
+    opacity: 0; scale: 0.4 1; transition: opacity 0.2s ease, scale 0.2s ease;
+  }
+  .has-scene .journey-dock .cfg-tab[aria-selected='true']::after { opacity: 1; scale: 1; }
+  .has-scene .journey-dock .cfg-tab-choice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .has-scene .journey-dock .cfg-total {
+    grid-area: total; display: flex; flex-flow: column-reverse nowrap; justify-content: center; align-items: end; gap: 0.1rem;
+    margin: 0; padding: 0.3rem 0 0; border: 0;
+  }
+  .has-scene .journey-dock .cfg-total b { font-size: 1.2rem; }
+  .has-scene .journey-dock .cfg-total .mono { color: var(--ink-2); font: 400 0.75rem/1.2 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+  .has-scene .journey-dock .odo-blank { order: 0; }
+
+  .has-scene .journey-dock .cfg-tabpanels { grid-area: choices; display: grid; }
+  .has-scene .journey-dock .cfg-tabpanel { display: flex; align-items: stretch; gap: 0 1rem; }
+  .has-scene .journey-dock :is(.cfg-swatches, .cfg-chips) { display: flex; flex-wrap: nowrap; gap: 0.15rem; }
+  .has-scene .journey-dock .cfg--trims .cfg-cards { gap: 0.4rem; }
+  .has-scene .journey-dock :is(.cfg-swatches[data-options='paint'], .cfg-chips:is([data-options='inlay'], [data-options='blade']), .cfg--trims .cfg-cards, .cfg-tabpanel--pair, .cfg-tabpanel--extras) {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin: 0 calc(-1 * var(--bar-edge)); padding: 0.2rem var(--bar-edge); scroll-padding-inline: var(--bar-edge);
+  }
+  .has-scene .journey-dock .cfg-cards--two { padding-block: 0.2rem; }
+  .has-scene .journey-dock .cfg-tabpanel legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .has-scene .journey-dock .cfg-tabpanel .cfg--inline { grid-template-columns: auto auto; column-gap: 0.4rem; align-items: center; }
+  .has-scene .journey-dock .cfg-tabpanel .cfg-name { max-width: min-content; font: 500 0.75rem/1.2 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  .has-scene .journey-dock .cfg-tabpanel--extras .cfg-either { flex: none; }
+  .has-scene .journey-dock .cfg-tabpanel--extras [data-electric-only] { grid-template-columns: auto; align-content: center; justify-items: start; row-gap: 0.15rem; }
+  .has-scene .journey-dock .cfg-tabpanel--extras [data-electric-only] .cfg-name { max-width: none; white-space: nowrap; }
+  .has-scene .journey-dock .cfg-tabpanel--extras .cfg-fact { max-width: 6.8rem; min-height: 2.5em; font-size: 0.85rem; line-height: 1.25; text-wrap: balance; }
+
+  .has-scene .journey .cfg-option {
+    display: grid; justify-items: center; align-content: start; row-gap: 0.15rem; flex: none;
+    width: auto; min-width: 3.9rem; height: auto; min-height: 4.2rem; padding: 0.4rem 0.35rem 0.35rem;
+    border: 0; border-radius: 0.6rem; background: none; color: var(--ink-2); text-align: center;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .has-scene .journey .cfg-option:has(input:checked) { background: color-mix(in srgb, var(--brass-fill) 16%, transparent); color: var(--ink); }
+  .has-scene .journey .cfg-option:has(input:focus-visible) { outline-offset: -2px; }
+  .has-scene .journey .tile-only { display: block; }
+  .has-scene .journey .cfg-option [data-name] { display: block; color: inherit; font-size: 0.8rem; font-weight: 500; line-height: 1.15; white-space: nowrap; }
+  .has-scene .journey .cfg-option [data-name]::after { content: attr(data-name); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+  .has-scene .journey .cfg-option:has(input:checked) [data-name] { font-weight: 700; }
+  .has-scene .journey .cfg-option :is(em, .tile-note) { justify-items: center; color: var(--ink-2); font-size: 0.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .has-scene .journey .cfg-option :is(.cfg-swatch, .cfg-dot, .tile-wheel) {
+    width: 1.75rem; height: 1.75rem; margin-bottom: 0.2rem; border-radius: 50%;
+    outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.2s ease;
+  }
+  .has-scene .journey .cfg-option:has(input:checked) :is(.cfg-swatch, .cfg-dot, .tile-wheel) { outline-color: var(--brass); }
+  .has-scene .journey .cfg-option :is(.cfg-swatch, .cfg-dot) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 -0.35rem 0.5rem rgb(0 0 0 / 0.28), inset 0.2rem 0.25rem 0.35rem rgb(255 255 255 / 0.18); }
+  .has-scene .journey :is(.cfg-option--rims, .cfg-option--calipers, .cfg-option--brightwork, .cfg-option--cover) .cfg-dot { background: linear-gradient(140deg, rgb(255 255 255 / 0.5), transparent 45%), var(--swatch); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+  .has-scene .journey .tile-wheel { width: 2.1rem; height: 2.1rem; margin-bottom: 0; }
+  .has-scene .journey .tile-tips { display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 1.75rem; margin-bottom: 0.2rem; }
+  .has-scene .journey .tile-tips i { width: 0.6rem; height: 0.6rem; border: 2px solid #aeb4ba; border-radius: 50%; background: #0b0c0e; }
+
+  .has-scene .journey .cfg-option--inlay { min-width: 4.4rem; }
+  .has-scene .journey .cfg-option--inlay .cfg-dot { width: 2.9rem; height: 1.3rem; margin-block: 0.2rem 0.45rem; border-radius: 0.3rem; background: var(--strip, var(--swatch)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+  .cfg-option--inlay [value='carbon'] ~ .cfg-dot { --strip: repeating-linear-gradient(45deg, #2b2c2f 0 2px, #17181a 2px 4px); }
+  .cfg-option--inlay [value='ash-light'] ~ .cfg-dot { --strip: repeating-linear-gradient(96deg, #d6c3a5 0 3px, #c3ac89 3px 4px, #cfba99 4px 7px); }
+  .cfg-option--inlay [value='ash-dark'] ~ .cfg-dot { --strip: repeating-linear-gradient(96deg, #55432f 0 3px, #3d2f23 3px 4px, #4b3b2d 4px 7px); }
+  .cfg-option--inlay [value='oak'] ~ .cfg-dot { --strip: repeating-linear-gradient(94deg, #c99f6a 0 4px, #ad8350 4px 5px, #c29a66 5px 9px); }
+  .cfg-option--inlay [value='walnut'] ~ .cfg-dot { --strip: repeating-linear-gradient(100deg, #6a4630 0 3px, #47301f 3px 5px, #5a3b26 5px 8px); }
+  .cfg-option--inlay [value='alu'] ~ .cfg-dot { --strip: linear-gradient(100deg, #b9bdc0, #e6e9eb 40%, #aeb3b6 60%, #d9dcde); }
+  .has-scene .journey .cfg-option--blade .cfg-dot { width: 2.9rem; height: 0.3rem; margin-block: 0.85rem 0.9rem; border-radius: 1rem; box-shadow: 0 0 0.75rem 0.15rem var(--swatch); outline-offset: 0.45rem; }
+
+  .has-scene .journey .cfg-option--trim { grid-template-columns: auto auto; column-gap: 0.6rem; justify-items: start; align-content: center; align-items: center; padding: 0.4rem 0.7rem 0.4rem 0.5rem; text-align: left; }
+  .has-scene .journey .cfg-option--trim .cfg-dot { width: 2.1rem; height: 2.7rem; margin: 0; border-radius: 0.5rem 0.5rem 0.35rem 0.35rem; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+  .has-scene .journey .cfg-option--trim [data-name] { align-self: end; }
+  .has-scene .journey .cfg-option--trim > span:last-child { align-self: start; font-size: 0.75rem; line-height: 1.2; white-space: nowrap; }
+  .has-scene .journey .cfg-option--trim .cfg-sep { display: none; }
+  .has-scene .journey .cfg-option--trim .cfg-price { display: block; }
+  .has-scene .journey :is(.cfg-option--energy, .cfg-option--version) { min-width: 0; min-height: 4.7rem; align-content: center; row-gap: 0.2rem; border-radius: 0.75rem; box-shadow: inset 0 0 0 1px var(--line); }
+  .has-scene .journey :is(.cfg-option--energy, .cfg-option--version):has(input:checked) { box-shadow: inset 0 0 0 2px var(--brass); }
+  .has-scene .journey :is(.cfg-option--energy, .cfg-option--version) [data-name] { font-size: 0.9rem; font-weight: 700; }
+  .has-scene .journey .cfg-option--energy > span:not([class]) { font-size: 0.75rem; line-height: 1.2; }
+  .has-scene .journey-dock .cfg-figures { display: none; }
+  .has-scene .journey-dock .cfg-legal { grid-area: legal; margin-top: 0.3rem; font-size: 0.75rem; line-height: 1.3; }
+
+  .has-scene [data-panel='finale'] .journey-dock { grid-template: 'summary total' auto 'ways ways' auto / minmax(0, 1fr) auto; row-gap: 0.35rem; }
+  .has-scene .journey-dock .cfg-summary-strip {
+    grid-area: summary; display: block; min-width: 0; margin-inline-start: calc(-1 * var(--bar-edge)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  }
+  .has-scene .journey-dock .cfg-summary-strip:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; border-radius: 0.6rem; }
+  .has-scene [data-panel='finale'] .cfg-summary { display: flex; align-items: center; gap: 1.1rem; width: max-content; min-height: 2.9rem; padding: 0.35rem 1.5rem 0 var(--bar-edge); }
+  .has-scene [data-panel='finale'] .cfg-summary div { display: grid; grid-template-columns: auto; gap: 0.1rem; flex: none; }
+  .has-scene [data-panel='finale'] .cfg-summary dt { font: 400 0.75rem/1.2 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  .has-scene [data-panel='finale'] .cfg-summary dd { font-size: 0.85rem; line-height: 1.25; white-space: nowrap; }
+  .has-scene [data-panel='finale'] .ctas { grid-area: ways; flex-wrap: nowrap; gap: 0.5rem; margin: 0; }
+  .has-scene [data-panel='finale'] .ctas .btn { flex: 1 1 0; min-height: 2.75rem; padding: 0 0.4rem; font-size: 0.85rem; white-space: nowrap; }
+
+  .has-scene .journey-dock .dock-fold { display: grid; place-items: end center; position: absolute; left: 50%; bottom: 100%; width: 4rem; height: 2.75rem; translate: -50% 1px; padding: 0; border: 0; background: none; color: var(--ink-2); }
+  .has-scene .journey-dock .dock-fold .dock-icon { width: 3.25rem; height: 1.35rem; padding: 0.1rem 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 0.75rem 0.75rem 0 0; background: var(--panel); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+  .has-scene .journey-panel .dock-pill {
+    position: absolute; right: var(--bar-edge); bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.3rem 1.15rem 0.3rem 0.8rem;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--panel); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); color: var(--ink); font: inherit; pointer-events: auto;
+    opacity: 0; visibility: hidden; translate: 0 0.5rem; transition: opacity 0.15s ease, translate 0.15s ease, visibility 0s linear 0.15s;
+  }
+  .has-scene .journey-panel .dock-pill .mono { color: var(--ink-2); }
+  .has-scene .journey-panel .dock-pill b { font-family: 'Aplomb Estoc', 'Estoc Fallback', sans-serif; font-weight: 400; font-synthesis: none; font-size: 1.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .has-scene .journey-panel :is(.dock-fold, .dock-pill):focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  .has-scene .journey[data-docks='folded'] .journey-dock { opacity: 0; translate: 0 1rem; visibility: hidden; transition: opacity 0.25s ease, translate 0.25s ease, visibility 0s linear 0.25s; }
+  .has-scene .journey[data-docks='folded'] .journey-panel .dock-pill { opacity: 1; visibility: inherit; translate: 0 0; transition: opacity 0.15s ease 0.1s, translate 0.15s ease 0.1s, visibility 0s; }
+
+  .has-scene [data-chapter='exterior'] .turntable { inset: 7rem 0 8rem 0; }
+  @media (height < 40rem) or (orientation: landscape) {
+    .has-scene .journey-panel:has(:is(#tab-wheels, #tab-accents, #tab-inlay)[aria-selected='true']) .journey-head { opacity: 0; }
+  }
+  .has-scene .engine-note span { max-width: 7.6rem; white-space: normal; line-height: 1.3; }
+  .has-scene .engine-note b { display: block; }
+}
+@media (width < 19.5rem), (width < 35rem) and (height < 16rem) {
+  .has-scene .journey-dock { grid-template: 'tabs tabs' auto 'choices choices' auto 'legal legal' auto 'total fold' auto / minmax(0, 1fr) auto; max-height: 100%; overflow: hidden auto; }
+  .has-scene .journey-dock .cfg-tabs { flex-wrap: wrap; }
+  .has-scene .journey-dock .cfg-cards--two { overflow-x: auto; scrollbar-width: none; }
+  .has-scene .journey-dock .cfg-total { align-items: start; }
+  .has-scene .journey-dock .dock-fold { position: static; grid-area: fold; place-items: center; width: 2.75rem; margin-top: 0.3rem; translate: none; border: 1px solid var(--line); border-radius: 50%; }
+  .has-scene .journey-dock .dock-fold .dock-icon { width: 1.15rem; height: 1.15rem; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .has-scene [data-panel='finale'] .journey-dock { grid-template: 'summary summary' auto 'total fold' auto 'ways ways' auto / minmax(0, 1fr) auto; }
+  .has-scene [data-panel='finale'] .ctas { flex-wrap: wrap; }
+}
+@media (width < 19.5rem) and (height < 30rem), (width < 35rem) and (height < 16rem) {
+  .has-scene .journey-head { opacity: 0; }
+}
+@media (width < 35rem) and (height < 22rem) {
+  .has-scene :is(.masthead, .plumb) { position: absolute; }
+  .has-scene .journey-head { top: 1rem; }
+}
+@media (28rem <= width < 64rem) and (height >= 30rem) {
+  .has-scene [data-panel='energy'] .journey-head { isolation: isolate; }
+  .has-scene [data-panel='energy'] .journey-head::before {
+    content: ''; position: absolute; z-index: -1; inset: -3rem auto -3rem -1.375rem; width: 26rem;
+    background: radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--shade) 85%, transparent) 40%, transparent);
+  }
+}
+@media (35rem <= width < 64rem) and (height < 30rem) {
+  .has-scene .journey { --bar-edge: 1rem; }
+  .has-scene .journey-dock { grid-template: 'tabs choices total' auto 'legal legal legal' auto / auto minmax(0, 1fr) auto; column-gap: 1rem; align-items: center; padding-bottom: 0.3rem; }
+  .has-scene .journey-dock :is(.cfg-swatches[data-options='paint'], .cfg-chips:is([data-options='inlay'], [data-options='blade']), .cfg--trims .cfg-cards, .cfg-tabpanel--pair, .cfg-tabpanel--extras) {
+    margin: 0; padding-inline: 0.75rem 1.5rem; scroll-padding-inline: 0.75rem 1.5rem;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 0.75rem calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 0.75rem calc(100% - 1.5rem), transparent);
+  }
+  .has-scene .journey-head { top: 7.2rem; right: auto; max-width: min(14rem, 24vw + 2rem); isolation: isolate; }
+  .has-scene .journey-head .h2 { font-size: clamp(1.05rem, 0.55rem + 1.5vw, 1.5rem); }
+  .has-scene [data-panel='cabin'] .journey-head::before { content: ''; position: absolute; z-index: -1; inset: -2rem -4rem -2rem -1.375rem; background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 85%, transparent) 45%, transparent); }
+  .has-scene .journey :is(.cfg-option--energy, .cfg-option--version) { min-height: 4.2rem; padding-inline: 0.2rem; }
+  .has-scene [data-panel='finale'] .journey-dock { grid-template: 'summary ways total' auto / minmax(0, 1fr) auto auto; }
+  .has-scene [data-panel='finale'] .ctas .btn { flex: none; padding-inline: 1rem; }
+  .has-scene [data-chapter='exterior'] .turntable { inset: 4.5rem 0 5rem 0; }
+}
+@media (width < 64rem) and (hover: hover) and (pointer: fine) {
+  .has-scene .journey-dock :is(.cfg-swatches[data-options='paint'], .cfg-chips:is([data-options='inlay'], [data-options='blade']), .cfg--trims .cfg-cards, .cfg-tabpanel--pair, .cfg-tabpanel--extras, .cfg-cards--two, .cfg-summary-strip) {
+    scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-2) 55%, transparent) transparent;
+  }
+}
+
 .engine-notes { display: none; }
 .has-scene .engine-notes { position: fixed; inset: 0; z-index: 21; display: block; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .engine-note {
   position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 0.45rem;
   translate: calc(var(--x, -50rem) - 0.225rem) calc(var(--y, -50rem) - 50%);
-  opacity: 0; transition: opacity 0.35s ease;
+  opacity: 0; transition: opacity 0.25s ease;
   color: var(--ink-2); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.68rem;
   letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
+.engine-note span { padding: 0.25rem 0.5rem; border-radius: 0.45rem; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .engine-note b { color: var(--ink); font-weight: 500; }
 .engine-note::before { content: ''; order: -2; flex: none; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--brass); box-shadow: 0 0 0 3px rgb(210 166 90 / 0.22); }
 .engine-note::after { content: ''; order: -1; flex: none; width: 2.2rem; height: 1px; background: var(--brass); opacity: 0.8; }
 .engine-note[data-side='left'] { flex-direction: row-reverse; translate: calc(var(--x, -50rem) + 0.225rem - 100%) calc(var(--y, -50rem) - 50%); }
 .engine-note.is-shown { opacity: 1; }
-/* the phone's sheet leaves the upper half to the car: the three essential notes, on two lines */
 @media (width < 48rem) {
   .engine-note[data-priority='2'] { display: none; }
   .engine-note span { max-width: 8.5rem; white-space: normal; line-height: 1.3; }
   .engine-note b { display: block; }
 }
 
-/* ---------- after the landing ---------- */
 .after, .notes { position: relative; z-index: 21; background: var(--night); padding: 5rem 0; }
 .notes { background: var(--surface); padding: 3rem 0 4rem; }
 .notes ul { color: var(--ink-2); padding-left: 1.2rem; }
@@ -874,9 +1002,6 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 .card { border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; background: var(--surface); }
 .card p:last-child { color: var(--ink-2); margin: 0; }
 
-/* ---------- the footer and the demo's notice (2026-11-16, the site live) ----------
-   The footer ends the page with or without the scene and leads to the legal notice. The notice opens
-   from "Test drive" and "Find it in stock": a native modal dialog, its close button always there. */
 .site-footer {
   position: relative; z-index: 21; display: grid; gap: 0.25rem; justify-items: center;
   padding: 2rem 1rem 2.5rem; border-top: 1px solid var(--line); background: var(--surface);
@@ -886,14 +1011,20 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 .site-footer a { color: var(--ink); text-underline-offset: 0.2em; }
 .site-footer p:last-child a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.25rem; }
 .demo-notice {
-  width: min(28rem, calc(100% - 2rem)); max-width: none; padding: 0;
-  border: 1px solid var(--line); border-radius: 1.25rem;
-  background: var(--panel-solid); color: var(--ink); box-shadow: 0 2rem 4rem -1rem rgb(0 0 0 / 0.5);
+  position: fixed; inset: 0; z-index: 60; width: auto; height: auto; max-width: none; max-height: none;
+  margin: 0; padding: 1rem; border: 0; overflow: auto;
+  background: rgb(5 7 9 / 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--ink);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
 }
-.demo-notice::backdrop { background: rgb(5 7 9 / 0.55); backdrop-filter: blur(6px); }
-.demo-notice[open] { animation: demo-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes demo-in { from { opacity: 0; translate: 0 0.75rem; } }
-.demo-body { position: relative; display: grid; gap: 0.85rem; padding: 1.75rem 1.5rem 1.5rem; }
+.demo-notice[data-shown] { display: grid; }
+.demo-notice[open] { opacity: 1; pointer-events: auto; }
+.demo-notice::backdrop { background: none; }
+.demo-body {
+  position: relative; display: grid; gap: 0.85rem; width: min(28rem, 100%); margin: auto; padding: 1.75rem 1.5rem 1.5rem;
+  border: 1px solid var(--line); border-radius: 1.25rem; background: var(--panel-solid); box-shadow: 0 2rem 4rem -1rem rgb(0 0 0 / 0.5);
+  translate: 0 0.75rem; transition: translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.demo-notice[open] .demo-body { translate: 0 0; }
 .demo-body p { margin: 0; }
 .demo-body > p:not(.kicker) { color: var(--ink-2); }
 .demo-body .h2 { margin: 0; padding-right: 2.5rem; font-size: clamp(1.45rem, 1.1rem + 1.2vw, 2.1rem); }
@@ -909,6 +1040,22 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
   .demo-close:hover { color: var(--ink); border-color: var(--ink-2); }
 }
 
+@media (forced-colors: active) {
+  :is(:root, .masthead, .plumb, .journey-panel) { --panel: Canvas !important; }
+  .has-scene :is(.copy--road, .copy--showroom, .journey-head) :is(.kicker, .headline:not(.headline--mirror), .lede, .cue, .h2) { background: Canvas; }
+  :is(.cfg-swatch, .cfg-dot, .tile-tips i) { forced-color-adjust: none; }
+  html.has-scene .journey .cfg-option .tile-wheel { outline-style: none; }
+  :is(.cfg-tabs, .cfg-tab) { border-bottom-color: Canvas; }
+  .plumb::before, .plumb :is(.plumb-tick, .plumb-thread, .plumb-line, .plumb-bob), .gate-line, .engine-note::before, .engine-note::after { background: CanvasText; }
+  .plumb .plumb-tick { opacity: 1; }
+  .plumb::before { opacity: 0.3; }
+  html:is(.has-scene, .no-scene) .journey :is(.cfg-option:has(input:checked), .cfg-tab[aria-selected='true']) { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+  html:is(.has-scene, .no-scene) .journey :is(.cfg-option:has(input:checked), .cfg-tab[aria-selected='true']) * { color: inherit; }
+  html:is(.has-scene, .no-scene) .journey :is(.cfg-option:has(input:checked:focus-visible), .cfg-tab[aria-selected='true']:focus-visible) { outline: 2px solid Canvas; outline-offset: -4px; }
+  html.no-scene .journey .cfg-tab[aria-selected='true'] { box-shadow: -0.5rem 0 CanvasText; }
+  @media (width >= 64rem) { html.has-scene .journey .cfg-tab[aria-selected='true'] { box-shadow: -0.5rem 0 CanvasText; } }
+}
+
 .debug {
   position: fixed; left: 0.5rem; bottom: 0.5rem; z-index: 40;
   padding: 0.4rem 0.6rem; border-radius: 0.4rem; background: rgb(0 0 0 / 0.7); color: #9fe39f;
@@ -917,4 +1064,11 @@ html[data-light='page'] .plumb { opacity: 0; visibility: hidden; transition: opa
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  :is(.cfg-tabpanels, .cfg-either, .cfg-legal) > * { translate: none !important; transition: opacity 0.14s ease-out 0.09s !important; }
+  .cfg-tabpanel[hidden], .cfg-legal > [hidden], .journey[data-energy='E'] [data-six-only], .journey[data-energy='Six'] [data-electric-only] {
+    transition: opacity 0.09s ease-in, visibility 0s linear 0.09s !important;
+  }
+  .no-scene .journey [data-panel='energy']::before { transition: opacity 0.2s ease !important; }
+  .demo-notice { transition: opacity 0.2s ease !important; }
+  .demo-body { translate: none !important; }
 }

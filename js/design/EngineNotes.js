@@ -3,23 +3,30 @@
  * in the page's own words (index.html), pinned by the scene on its part with a brass dot and a
  * hairline. Only the configured powertrain's notes show, and only while the parts are apart. Each
  * label opens away from the others' middle, unless it would run off the screen or under the
- * journey's side panel; then it opens the other way. A label that would cover one placed before it
- * (the notes are in order of importance) waits hidden. The words stay in the DOM, for screen readers
- * and without WebGL.
+ * journey's side panel; then it opens the other way. A label that has no room on either side, or that would cover one
+ * placed before it (the notes are in order of importance), waits hidden, and on a phone one that would lie under the low
+ * bar or over the line of the chapters. The words stay in the DOM for screen readers, which hear those of this car alone.
  */
 const MARGIN = 8; // px kept between a label and the screen's edge or the panel
 
 export class EngineNotes {
   #root;
   #panel;
+  #chapters;
   #notes;
   #shown = null;
   #right = Number.POSITIVE_INFINITY; // the labels' right limit: the screen's edge, or the side panel's
+  #ceiling = Number.NEGATIVE_INFINITY; // the labels' upper limit: the line of the chapters, where it lies across the screen
+  #floor = Number.POSITIVE_INFINITY; // the labels' lower limit: the top of the low bar, where there is one
 
-  /** `panel`: the energy chapter's panel, whose left edge bounds the labels when it stands at the side */
-  constructor(root, panel = null) {
+  /**
+   * `panel`: the energy chapter's panel, whose left edge bounds the labels when it stands at the side, or its low bar's top;
+   * `chapters`: the plumb line
+   */
+  constructor(root, { panel = null, chapters = null } = {}) {
     this.#root = root;
     this.#panel = panel;
+    this.#chapters = chapters;
     this.#notes = [...root.querySelectorAll('[data-part]')].map((element) => ({
       element,
       part: element.dataset.part,
@@ -31,16 +38,23 @@ export class EngineNotes {
       width: 0,
       height: 0,
       on: false,
+      isHeard: null, // whether a screen reader finds it: it speaks of this car
     }));
     this.measure();
   }
 
   /** On resize: the room on the right (the side panel's place comes from the CSS, not the frame) */
   measure() {
-    this.#right = window.innerWidth - MARGIN;
+    const width = this.#root.clientWidth; // the notes' layer is fixed to the window's sides, and no zoom with two fingers narrows it
+    this.#right = width - MARGIN;
     const box = this.#panel?.getBoundingClientRect();
-    // a side panel leaves most of the width to the car; the phone's sheet spans it, along the bottom
-    if (box && box.width > 0 && box.width < window.innerWidth * 0.6) this.#right = Math.min(this.#right, box.left - MARGIN);
+    // a side panel leaves most of the width to the car; the phone's low bar spans it, along the bottom
+    if (box && box.width > 0 && box.width < width * 0.6) this.#right = Math.min(this.#right, box.left - MARGIN);
+    // the bar's place once it is there (its panel still slides in); beside the car the choices have no box of their own
+    const bar = this.#panel?.querySelector('.journey-dock');
+    this.#floor = bar && bar.offsetHeight > 0 ? bar.offsetTop - MARGIN : Number.POSITIVE_INFINITY;
+    const line = this.#chapters; // it hangs at the side of a wide screen
+    this.#ceiling = line && line.offsetWidth > line.offsetHeight ? line.offsetTop + line.offsetHeight + MARGIN : Number.NEGATIVE_INFINITY;
     for (const note of this.#notes) {
       note.width = 0;
       note.height = 0;
@@ -58,8 +72,12 @@ export class EngineNotes {
     }
     const placed = [];
     for (const note of this.#notes) {
-      const mine = shown && note.energy === energy && (note.version === '' || note.version === version);
-      const at = mine ? place(note.part) : null;
+      const isOfThisCar = note.energy === energy && (note.version === '' || note.version === version);
+      if (isOfThisCar !== note.isHeard) {
+        note.isHeard = isOfThisCar;
+        note.element.setAttribute('aria-hidden', String(!isOfThisCar));
+      }
+      const at = shown && isOfThisCar ? place(note.part) : null;
       if (at && at.x < this.#right) placed.push({ note, x: Math.round(at.x), y: Math.round(at.y) });
       else this.#toggle(note, false);
     }
@@ -70,8 +88,9 @@ export class EngineNotes {
       const left = side === 'right' ? x : x - note.width;
       const box = { left, right: left + note.width, top: y - note.height / 2, bottom: y + note.height / 2 };
       const covers = boxes.some((b) => b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom);
+      const isCut = box.left < 0 || box.right > this.#right + MARGIN;
       // a note the layout hides (the phone keeps the essential ones) measures nothing
-      if (note.width === 0 || covers) {
+      if (note.width === 0 || isCut || covers || box.top < this.#ceiling || box.bottom > this.#floor) {
         this.#toggle(note, false);
         continue;
       }
