@@ -1,0 +1,2 @@
+/*! © 2026 AdamRodWebTech. All rights reserved. */
+import{DROP as r,LENS_DROPS as a,dropPace as d}from"../rules/lensDrops.js";export class DropTrigger{#i=new Set;#t=null;#s=1;#e=!1;update(s,e,h){this.#t&&(this.#s=Math.min(1,this.#s+h*d(this.#t,e))),this.#s===1&&(this.#t=null),this.#e=!1;for(const t of a){const i=t.way*(s-t.hitAt);i<=-r.rearmAfter?this.#i.add(t):i>=0&&this.#i.delete(t)&&Math.abs(e)<=r.passingBy&&this.#r(t)}}get drop(){return this.#t}get life(){return this.#s}get hasJustLanded(){return this.#e}#r(s){this.#t=s,this.#s=0,this.#e=!0}}

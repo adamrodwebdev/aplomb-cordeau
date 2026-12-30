@@ -28,8 +28,8 @@ nothing is for sale, no form sends anything, and the prices and figures are illu
 
 ## How it is built
 
-- Plain HTML, CSS and JavaScript modules: no framework and no build step. three.js r186 draws the scene
-  (`vendor/three`, MIT licence).
+- Plain HTML, CSS and JavaScript modules, without a framework. This repository holds the page as it is served: its
+  code and styles are shortened for the visitor's download. three.js r186 draws the scene (`vendor/three`, MIT licence).
 - The car, the cabin and the engine come from our own procedural generators in Blender, exported as
   glTF with meshopt compression. The studio's lights are baked environment maps, decoded on the GPU.
 - The first paint is an HTML poster of the scene's first frame; the scene boots when the visitor moves.
@@ -86,7 +86,7 @@ only receives a release.
 
 ## Credits
 
-- [three.js](https://threejs.org/) (MIT).
+- [three.js](https://threejs.org/) and the decoder of [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT).
 - Archivo by Omnibus-Type and Geist Mono by Vercel (SIL Open Font License 1.1).
 - The road's sky is derived from "Lenong 2" by [Poly Haven](https://polyhaven.com/) (CC0).
 

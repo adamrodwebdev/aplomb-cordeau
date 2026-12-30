@@ -11,6 +11,8 @@ covered by no licence of this repository; see fonts/AplombEstoc-LICENSE.md.
 
 Third-party components keep their own licences:
 - three.js, in vendor/three: MIT licence, see vendor/three/LICENSE.
+- meshoptimizer's decoder, in vendor/three/examples/jsm/libs: MIT licence, see
+  vendor/meshoptimizer/LICENSE.
 - Archivo, in fonts/archivo, and Geist Mono, in fonts/geist-mono: SIL Open Font License 1.1, see
   the OFL.txt file in each folder.
 - The road's sky in environment-road.png is derived from "Lenong 2" by Poly Haven, released under

@@ -4,6 +4,34 @@ All notable changes to this site are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-30
+
+### Added
+
+- A drop of rain falls on the screen as the camera leaves for the cabin or the engine, then runs out in one clean ring.
+  With reduced motion, none falls.
+
+### Changed
+
+- Without 3D, the page now opens on the car.
+- The page is lighter to download: its code and its styles weigh about 40 % less.
+
+### Fixed
+
+- The grilles beside the wheels are whole, and every honeycomb shows its cells. They were half empty, and crumpled into bright
+  splinters, on phones most.
+- With the bonnet open, the wheel arches are closed. The tyre and the edge of the floor showed through them.
+- The car's panels and windows keep their corners where two gaps meet, at the boot lid most of all. They were cut short.
+- In Windows' high contrast, the logo and the header's buttons keep a solid ground of their own over the car's interior.
+- On some Android phones, the page no longer freezes while the car gets ready, nor when the cabin comes in. It stopped for up
+  to 2.3 seconds, and a tap waited as long. In Firefox, where it stopped for several seconds, the longest wait is one to one
+  and a half.
+- In the other browsers too, the page pauses less while the car gets ready: its materials are prepared a few at a time.
+- On phones, the camera moves more smoothly from one chapter to the next.
+- meshoptimizer, which unpacks the car's models, has its licence in full beside it and its name in the credits.
+- As the car leaves the road in its own spray, the picture no longer catches. In Firefox it stopped there for more than a
+  tenth of a second.
+
 ## [1.4.0] - 2026-12-28
 
 ### Changed

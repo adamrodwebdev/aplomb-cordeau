@@ -2,7 +2,7 @@
 <html lang="en" class="no-js" data-light="dawn">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-giGlEckF6BMtB8i22novhxNd0Lz/1Baq6CAfLKpf6JM=' 'sha256-cX/veEmuH2uWSP7Va1pvyTSqvUwcPnz4JYB5wM2YAW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-3oWR3ds3Mnxsst8LMx4Vjh1iHQeFZTKj/L8C/Wq3qks=' 'sha256-cX/veEmuH2uWSP7Va1pvyTSqvUwcPnz4JYB5wM2YAW0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aplomb Cordeau · One line. Two energies.</title>
 <meta name="description" content="A fictional GT in real-time 3D, electric or straight-six: watch it drift out of the page, then configure its paint, wheels, cabin and energy.">
@@ -19,93 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%0A%20%20%3Cstyle%3E.line%20%7B%20stroke%3A%20%2316191c%3B%20%7D%20%40media%20(prefers-color-scheme%3A%20dark)%20%7B%20.line%20%7B%20stroke%3A%20%23eceef0%3B%20%7D%20%7D%3C%2Fstyle%3E%0A%20%20%3Cpath%20class%3D%22line%22%20d%3D%22M20%204%206%2036M20%204l14%2032M20%204v21%22%20fill%3D%22none%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22m20%2025%203.2%204.6L20%2034l-3.2-4.4Z%22%20fill%3D%22%23c79a4e%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
-<script>
-  // the layout, chosen before the first paint; the page's code, asked for once that paint is reported
-  // (main.js says why). --pull: the camera's pull back on narrow screens, which the poster follows
-  // (keep in step with LAYOUTS' refAspect and PORTRAIT_BELOW in rules/choreography.js)
-  (() => {
-    const html = document.documentElement;
-    const params = new URLSearchParams(location.search.length <= 200 ? location.search : '');
-    const motion = ['full', 'reduce'].includes(params.get('motion')) ? params.get('motion') : null;
-    const reduced = motion === 'reduce' || (motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const saveData = navigator.connection?.saveData === true;
-    const webgl2 = typeof WebGL2RenderingContext === 'function';
-    html.classList.replace('no-js', 'js');
-    // the theme, read at the door (light or dark only), else the system's: it lights the studio
-    let theme = null;
-    try {
-      const saved = localStorage.getItem('aplomb-theme');
-      if (saved === 'light' || saved === 'dark') theme = saved;
-    } catch {}
-    html.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-    const stacked = reduced || saveData || !webgl2;
-    html.classList.add(stacked ? 'no-scene' : 'has-scene');
-    if (stacked) html.dataset.light = 'page'; // no scene names the light: the header lies over plain sections, in the theme's own colours
-    // --seen: how much of the car's canvas is in view: it is as high as the screen can be, a phone's bars away (100lvh, read here
-    // in pixels without a layout)
-    html.style.scrollMarginTop = '100lvh';
-    html.style.setProperty('--seen', (Math.min(1, innerHeight / parseFloat(getComputedStyle(html).scrollMarginTop)) || 1).toFixed(4));
-    html.style.scrollMarginTop = '';
-    const aspect = innerWidth / innerHeight;
-    html.style.setProperty('--pull', Math.max(1, (aspect < 0.85 ? 0.5 : 1.55) / aspect).toFixed(4));
-    // a move before the page's code has come is kept: the scene wakes on it (SceneWake)
-    const signs = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll', 'click'];
-    const moved = () => {
-      html.dataset.moved = '';
-      for (const type of signs) removeEventListener(type, moved, true);
-    };
-    for (const type of signs) addEventListener(type, moved, { passive: true, capture: true });
-    // the faces are the site's own since it went live (2026-11-16) and declared in drift.css, so they are
-    // asked for at the first layout (added after the paint, as Google's stylesheet was, they swapped in
-    // late on a real network); the two small ones are preloaded, Archivo (88 KB) is not: it would race
-    // the poster, the first screen's largest paint
-    let started = false;
-    let waiting = 0;
-    const start = () => {
-      if (started) return;
-      started = true;
-      // a file can also stay without an answer, and never fail: the page waits for its code 30 s before the visitor's eyes, as main.js
-      // waits for the scene's
-      let seconds = 30;
-      waiting = setInterval(() => {
-        if (document.visibilityState === 'visible') seconds -= 1;
-        if (seconds === 0) standStill('no answer');
-      }, 1000);
-      import('./js/main.js').catch(standStill).finally(() => clearInterval(waiting));
-    };
-    // the code never came (a connection lost, a browser that cannot read it): the page stacks as main.js would stack it, faded out
-    // then in, and leaves out what the code alone moves (.no-js, as with the scripts turned off). Code that lands later finds
-    // data-still, and leaves the page to its reader
-    const standStill = async (error) => {
-      if (html.dataset.still !== undefined) return;
-      html.dataset.still = '';
-      clearInterval(waiting);
-      console.warn('[drift] the page stands still, its code never came:', error);
-      const { body } = document;
-      const landing = document.querySelector('[data-landing]');
-      const leaving = body.animate?.({ opacity: [1, 0] }, { duration: 90, fill: 'forwards' });
-      await leaving?.finished.catch(() => null);
-      const { bottom } = landing.getBoundingClientRect();
-      const wasStory = html.classList.replace('has-scene', 'no-scene');
-      html.classList.replace('js', 'no-js');
-      html.dataset.light = 'page';
-      // whoever reads past the story keeps the line; in the story, seven screens of one picture without the code, back to its first words
-      if (bottom < html.clientHeight / 2) scrollBy({ top: landing.getBoundingClientRect().bottom - bottom, behavior: 'instant' });
-      else if (wasStory) scrollTo({ top: 0, behavior: 'instant' });
-      body.animate?.({ opacity: [0, 1] }, 140);
-      leaving?.cancel();
-    };
-    if (document.visibilityState === 'hidden' || typeof PerformanceObserver !== 'function') {
-      document.addEventListener('DOMContentLoaded', start);
-      return;
-    }
-    new PerformanceObserver((list) => {
-      if (list.getEntriesByName('first-contentful-paint').length) start();
-    }).observe({ type: 'paint', buffered: true });
-    setTimeout(start, 1500); // a report that never comes
-  })();
-</script>
-<!-- the headline's face is ours and self-hosted: 6 KB, asked for with the first paint -->
+<script>(()=>{const e=document.documentElement,s=new URLSearchParams(location.search.length<=200?location.search:""),o=["full","reduce"].includes(s.get("motion"))?s.get("motion"):null,v=o==="reduce"||o!=="full"&&matchMedia("(prefers-reduced-motion: reduce)").matches,y=navigator.connection?.saveData===!0,b=typeof WebGL2RenderingContext=="function";e.classList.replace("no-js","js");let i=null;try{const t=localStorage.getItem("aplomb-theme");(t==="light"||t==="dark")&&(i=t)}catch{}e.dataset.theme=i??(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");const c=v||y||!b;e.classList.add(c?"no-scene":"has-scene"),c&&(e.dataset.light="page"),e.style.scrollMarginTop="100lvh",e.style.setProperty("--seen",(Math.min(1,innerHeight/parseFloat(getComputedStyle(e).scrollMarginTop))||1).toFixed(4)),e.style.scrollMarginTop="";const r=innerWidth/innerHeight;e.style.setProperty("--pull",Math.max(1,(r<.85?.5:1.55)/r).toFixed(4));const l=["pointerdown","pointermove","keydown","wheel","touchstart","scroll","click"],d=()=>{e.dataset.moved="";for(const t of l)removeEventListener(t,d,!0)};for(const t of l)addEventListener(t,d,{passive:!0,capture:!0});let m=!1,n=0;const a=()=>{if(m)return;m=!0;let t=30;n=setInterval(()=>{document.visibilityState==="visible"&&(t-=1),t===0&&u("no answer")},1e3),import("./js/main.js").catch(u).finally(()=>clearInterval(n))},u=async t=>{if(e.dataset.still!==void 0)return;e.dataset.still="",clearInterval(n),console.warn("[drift] the page stands still, its code never came:",t);const{body:h}=document,f=document.querySelector("[data-landing]"),p=h.animate?.({opacity:[1,0]},{duration:90,fill:"forwards"});await p?.finished.catch(()=>null);const{bottom:g}=f.getBoundingClientRect(),w=e.classList.replace("has-scene","no-scene");e.classList.replace("js","no-js"),e.dataset.light="page",g<e.clientHeight/2?scrollBy({top:f.getBoundingClientRect().bottom-g,behavior:"instant"}):w&&scrollTo({top:0,behavior:"instant"}),h.animate?.({opacity:[0,1]},140),p?.cancel()};if(document.visibilityState==="hidden"||typeof PerformanceObserver!="function"){document.addEventListener("DOMContentLoaded",a);return}new PerformanceObserver(t=>{t.getEntriesByName("first-contentful-paint").length&&a()}).observe({type:"paint",buffered:!0}),setTimeout(a,1500)})();</script>
 <link rel="preload" href="./fonts/AplombEstoc-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/geist-mono/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="drift.css">
@@ -125,22 +39,16 @@
     <span class="brand-word">Aplomb</span>
   </a>
   <span class="badge mono">Prototype · fictional brand</span>
-  <!-- off by default (the browsers start no sound before a click): the engine as the car leaves. Its room is kept from
-       the first paint, before the light's switch: when the scene runs it fades in and nothing moves -->
   <button class="btn btn-ghost btn-sm sound-toggle" type="button" data-sound aria-pressed="false" hidden>
     <svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.2h3.7L12 5.4v13.2l-4.8-3.8H3.5Z" fill="currentColor"/><path class="sound-waves" d="M15.5 9.2a3.9 3.9 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sound-mute" d="m15.6 9.6 4.8 4.8m0-4.8-4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     <span class="sound-label">Sound</span>
   </button>
-  <!-- the studio's light: white or night (the road, the workshop, the night and dusk keep theirs) -->
   <button class="btn btn-ghost btn-sm theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme">
     <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
   </button>
   <a class="btn btn-accent btn-sm" href="#demo-notice" data-demo>Test drive</a>
 </header>
 
-<!-- the plumb line (the brief's motif) is the chapters' index, a keyboard's table of contents: a tick
-     per chapter, each a link; the bob hangs at the chapter on screen, its thread growing as the visitor
-     reads, swings with the scroll and rests true when it stops. Over the scene, under the masthead. -->
 <nav class="plumb" data-plumb aria-label="Chapters">
   <ol class="plumb-ticks">
     <li><a href="#road-title" data-chapter-link="road"><span class="plumb-tick" aria-hidden="true"></span><span class="plumb-label"><span class="plumb-number">01</span> The road</span></a></li>
@@ -189,8 +97,6 @@
           </div>
         </div>
       </div>
-      <!-- the tonal arc's other lights, over the showroom's plate: the energy's (the workshop for the
-           Six, the blue night for the E) and dusk; the scene says which (html[data-light]) -->
       <div class="lights" aria-hidden="true">
         <div class="light light--workshop"></div>
         <div class="light light--night"></div>
@@ -211,9 +117,6 @@
     </div>
   </section>
 
-  <!-- the story gate (the user's request of 2026-11-17): a visitor who scrolls before the car is live
-       waits at the top, the boot's progress at the foot of the screen (js/design/StoryGate.js); never
-       shown without the scene, nor before a try to scroll -->
   <div class="gate" data-gate data-label-files="Preparing the drive" data-label-engine="Starting the engine" data-label-ready="Ready">
     <p class="gate-head mono"><span id="gate-caption" data-gate-caption role="status"></span><span class="gate-percent" data-gate-percent aria-hidden="true"></span></p>
     <div class="gate-track" data-gate-bar role="progressbar" aria-label="Loading the 3D car" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="gate-line"></span></div>
@@ -222,31 +125,20 @@
 
 </main>
 
-<!-- poster: the scene's first frame, written by tools/bake-posters.mjs -->
 <div class="poster" aria-hidden="true"><div class="poster-frame"><picture>
   <source media="(max-aspect-ratio: 850/1000)" type="image/avif" srcset="poster-portrait.avif?v=77a0a53c" width="912" height="488">
   <source media="(max-aspect-ratio: 850/1000)" type="image/webp" srcset="poster-portrait.webp?v=77a0a53c" width="912" height="488">
   <source type="image/avif" srcset="poster-landscape.avif?v=ad73ae2e" width="2592" height="571">
   <img src="poster-landscape.webp?v=ad73ae2e" alt="" width="2592" height="571" fetchpriority="high">
 </picture></div></div>
-<!-- /poster -->
 <canvas class="scene" data-scene aria-hidden="true"></canvas>
-<!-- over the canvas, like the header: it captions the drowned glass -->
 <p class="water-caption mono" data-water-caption aria-hidden="true">01 → 02 · Showroom</p>
-<!-- the configurators journey (the user, 2026-11-10): one panel per chapter, over the canvas; the
-     scene shows the chapter's own (data-chapter). Without the scene they stack after the landing. -->
 <div class="journey" data-journey data-energy="Six" role="region" aria-label="Configure your Cordeau">
-  <!-- each chapter has its title (journey-head) and its choices (journey-dock). On phones and tablets every
-       chapter's choices lie in a low bar along the bottom edge, its title on the picture (the user's "Low bar",
-       2026-12-27). On a wide screen the exterior and the cabin dock under the car, in tabs (the tonal arc,
-       2026-11-16), and the energy and the finale stand at the side: their wrappers then lay out as nothing -->
   <section class="journey-panel journey-panel--dock" data-panel="exterior" aria-labelledby="cfg-exterior">
     <div class="journey-head">
       <p class="kicker mono">03 · Exterior</p>
       <h2 class="h2" id="cfg-exterior" tabindex="-1">Colour, metal, line.</h2>
     </div>
-    <!-- the exterior's choices in three tabs, as the cabin's (the user's feedback of 2026-11-16: the menu
-         hid the render): the paint, the wheels and their finish, the accents (calipers, brightwork) -->
     <div class="journey-dock" id="dock-exterior">
       <div class="cfg-tabs" role="tablist" aria-label="Exterior options">
         <button class="cfg-tab" type="button" role="tab" id="tab-paint" aria-controls="tabpanel-paint" aria-selected="true"><span class="cfg-tab-name mono">Paint</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="paint"><span class="cfg-dot" aria-hidden="true"></span><span class="cfg-tab-value" data-choice-label></span></span></button>
@@ -269,7 +161,6 @@
       <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
       <button class="dock-fold" type="button" aria-expanded="true" aria-controls="dock-exterior" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden">Hide the options</span></button>
     </div>
-    <!-- folded, the dock leaves this pill: the total, and the way back to the options -->
     <button class="dock-pill" type="button" aria-expanded="true" aria-controls="dock-exterior" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono">Options</span> <b data-total></b></button>
   </section>
   <section class="journey-panel journey-panel--dock" data-panel="cabin" aria-labelledby="cfg-cabin">
@@ -277,9 +168,6 @@
       <p class="kicker mono">04 · The cabin</p>
       <h2 class="h2" id="cfg-cabin" tabindex="-1">Sit where the line begins.</h2>
     </div>
-    <!-- the cabin's three choices in tabs (2026-11-16): one group open at a time, each tab reading its
-         group's choice, so the dock still says the whole cabin; the panels share one cell, and the
-         dock keeps its height from tab to tab -->
     <div class="journey-dock" id="dock-cabin">
       <div class="cfg-tabs" role="tablist" aria-label="Cabin options">
         <button class="cfg-tab" type="button" role="tab" id="tab-trim" aria-controls="tabpanel-trim" aria-selected="true"><span class="cfg-tab-name mono">Interior</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="trim"><span class="cfg-dot" aria-hidden="true"></span><span class="cfg-tab-value" data-choice-label></span></span></button>
@@ -300,7 +188,6 @@
       <p class="cfg-total"><span class="mono">Total, VAT included</span> <b data-total></b></p>
       <button class="dock-fold" type="button" aria-expanded="true" aria-controls="dock-cabin" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden">Hide the options</span></button>
     </div>
-    <!-- folded, the dock leaves this pill: the total, and the way back to the options -->
     <button class="dock-pill" type="button" aria-expanded="true" aria-controls="dock-cabin" data-dock-fold><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono">Options</span> <b data-total></b></button>
   </section>
   <section class="journey-panel" data-panel="energy" aria-labelledby="cfg-energy">
@@ -309,8 +196,6 @@
       <h2 class="h2" id="cfg-energy" tabindex="-1">Choose what moves you.</h2>
     </div>
     <div class="journey-dock" id="dock-energy">
-      <!-- tabs for the low bar alone, one group open at a time as in the other chapters; elsewhere the groups
-           lie one under the other, all in sight (OptionTabs.js makes them panels of a tab, or not) -->
       <div class="cfg-tabs cfg-tabs--bar" role="tablist" aria-label="Energy options">
         <button class="cfg-tab" type="button" role="tab" id="tab-energy" aria-controls="tabpanel-energy" aria-selected="true"><span class="cfg-tab-name mono">Energy</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="energy"><span class="cfg-tab-value" data-choice-label></span></span></button>
         <button class="cfg-tab" type="button" role="tab" id="tab-version" aria-controls="tabpanel-version" aria-selected="false" tabindex="-1"><span class="cfg-tab-name mono">Version</span><span class="visually-hidden">: </span><span class="cfg-tab-choice" data-choice="version"><span class="cfg-tab-value" data-choice-label></span></span></button>
@@ -323,8 +208,6 @@
         <div class="cfg-tabpanel cfg-tabpanel--bar" id="tabpanel-version">
           <fieldset class="cfg"><legend class="mono">Version</legend><div class="cfg-cards cfg-cards--two" data-options="version"></div></fieldset>
         </div>
-        <!-- the Six's two options, or what an E has in their place: both lie in the same two lines, the panel
-             keeps its size from one energy to the other -->
         <div class="cfg-tabpanel cfg-tabpanel--bar cfg-tabpanel--extras" id="tabpanel-extras">
           <div class="cfg-either">
             <div class="cfg cfg--inline" role="radiogroup" aria-labelledby="group-exhaust" data-six-only><span class="cfg-name mono" id="group-exhaust">Exhaust</span><div class="cfg-chips" data-options="exhaust"></div></div>
@@ -361,8 +244,6 @@
   <p>Aplomb and the Cordeau are fictional: a portfolio piece in real-time 3D by <a href="https://adamrodwebdev.com">AdamRodWebTech</a>.</p>
   <p><a href="legal.html">Legal notice and privacy</a></p>
 </footer>
-<!-- the demo's notice (2026-11-16, the site live): Aplomb is fictional, so "Test drive" and "Find it in
-     stock" open this instead of going nowhere; its close button is always there (the user's rule) -->
 <dialog class="demo-notice" id="demo-notice" aria-labelledby="demo-title" data-demo-notice>
   <div class="demo-body">
     <button class="demo-close" type="button" data-demo-close aria-label="Close the notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -372,8 +253,6 @@
     <div class="ctas"><a class="btn btn-accent" href="https://adamrodwebdev.com">See the studio's work</a><button class="btn btn-ghost" type="button" data-demo-close>Back to the car</button></div>
   </div>
 </dialog>
-<!-- the exploded engine's notes ("Épure Aplomb", the user's choice of 2026-11-15): true figures, each
-     pinned on its part by the scene while the parts are apart; only the configured powertrain's -->
 <ul class="engine-notes" data-engine-notes aria-label="The engine, apart" aria-hidden="true">
   <li class="engine-note" data-part="MDL_engine_camshaft_intake" data-energy="six" data-priority="2"><span><b>Two camshafts</b> on a chain</span></li>
   <li class="engine-note" data-part="MDL_engine_turbo_F_turbine" data-energy="six" data-priority="1"><span><b>Two turbos</b> one per three cylinders</span></li>
@@ -385,7 +264,6 @@
   <li class="engine-note" data-part="MDL_boot_tub" data-energy="e" data-priority="1"><span><b>Front boot</b> 60 L</span></li>
 </ul>
 <svg class="filters" width="0" height="0" aria-hidden="true" focusable="false">
-  <!-- the title's reflection: bands of ripple, long across and short down, drifting slowly -->
   <filter id="water-ripple" x="-5%" y="-5%" width="110%" height="110%">
     <feTurbulence type="fractalNoise" baseFrequency="0.006 0.11" numOctaves="2" seed="7" result="waves">
       <animate attributeName="baseFrequency" dur="11s" values="0.006 0.11;0.007 0.125;0.006 0.11" repeatCount="indefinite"/>
